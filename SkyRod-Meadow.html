@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rod on rods</title>
+<title>rod on rods [Demo]</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#89cbf1;color:#f7fcff;font:600 14px "Microsoft YaHei",sans-serif;user-select:none}
 canvas,#veil,#done{position:fixed;inset:0;touch-action:none}
@@ -59,7 +59,7 @@ Drag the red tip to rotate
 Drag the rider to shift weight
 Right-drag to look · Scroll to zoom</div>
 <a id="homeLink" href="https://github.com/sdsds222/" target="_blank" rel="noopener noreferrer" hidden>Homepage: https://github.com/sdsds222/</a>
-<div id="copyright">© 2026 sdsds222</div>
+<div id="copyright">v1.0 · © 2026 sdsds222</div>
 <div id="veil"></div>
 <div id="done" hidden><article><h2>Thank you for playing!</h2><p id="stats"></p><p id="demoNote"></p><button id="again" title="Back to main menu" aria-label="Back to main menu"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button></article></div>
 <aside id="debug">
@@ -50911,7 +50911,7 @@ const TEXT={
   testLevels:'Test levels',testTag:'TEST',back:'Back',selectTitle:'SELECT LEVEL',aboutTitle:'About the Game',
   dragHint:'Drag to choose · release to confirm',home:'Main menu · M',look:'Character · C',retry:'Retry · R',controls:'Controls · H',again:'Back to main menu',
   language:'Language',languageTitle:'Language',sound:'Sound · S',soundOff:'Muted · S',twoPoints:'Two points hold the rod',
-  about:['About the Game','Keep the center of gravity between two supports','Drag the rod to move · drag the red tip to rotate · drag the rider to shift weight','Rest each end on one of the < > shaped tracks to reach the next station','Right-drag to look around   ·   Scroll to zoom   ·   T top view','Progress is saved in this browser','','Author: sdsds222','Built with the Three.js game engine'],
+  about:['About the Game','Keep the center of gravity between two supports','Drag the rod to move · drag the red tip to rotate · drag the rider to shift weight','Rest each end on one of the < > shaped tracks to reach the next station','Right-drag to look around   ·   Scroll to zoom   ·   T top view','Progress is saved in this browser','','Author: sdsds222'],
   homepage:'Homepage: https://github.com/sdsds222/',
   help:['Drag the rod to move','Drag the red tip to rotate','Drag the rider to shift weight','Right-drag to look · Scroll to zoom'],
   places:['Mirror Lake','Meadow','Railway'],
@@ -50923,7 +50923,7 @@ const TEXT={
   testLevels:'测试选关',testTag:'测试',back:'返回',selectTitle:'选 择 关 卡',aboutTitle:'关于游戏',
   dragHint:'拖动选择 · 松手确认',home:'返回主菜单 · M',look:'角色 · C',retry:'重来 · R',controls:'操作说明 · H',again:'返回主菜单',
   language:'语言',languageTitle:'语言',sound:'声音 · S',soundOff:'已静音 · S',twoPoints:'两点托住杆身',
-  about:['关于游戏','让重心留在两个支点之间','拖动杆身平移，拖红端旋转，拖人物改变重心','将杆的两端分别搭在 < > 形状的轨道上，即可前往下一站','右键环视   ·   滚轮缩放   ·   T 俯视','进度保存在当前浏览器','','作者：sdsds222','使用 Three.js 游戏引擎搭建'],
+  about:['关于游戏','让重心留在两个支点之间','拖动杆身平移，拖红端旋转，拖人物改变重心','将杆的两端分别搭在 < > 形状的轨道上，即可前往下一站','右键环视   ·   滚轮缩放   ·   T 俯视','进度保存在当前浏览器','','作者：sdsds222'],
   homepage:'主页：https://github.com/sdsds222/',
   help:['拖杆身　平移','拖红端　旋转','拖人物　移重心','右键环视　滚轮缩放'],
   places:['镜湖','草原','铁路'],
@@ -52586,7 +52586,13 @@ function paintMenu(){
  if(levels)label(tr('selectTitle'),W/2,B*.088,max(21,38*s))
  else if(langPage)label(tr('languageTitle'),W/2,B*.13,max(26,54*s))
  else{
-   label('rod on rods',W/2,B*.13,s*94)
+   const title='rod on rods',titleSize=s*94,titleY=B*.13
+   label(title,W/2,titleY,titleSize)
+   g.save();g.font='900 '+titleSize+'px "Arial Black","Microsoft YaHei",sans-serif'
+   const titleWidth=g.measureText(title).width;g.restore()
+   g.save();g.font='italic 900 '+max(13,titleSize*.24)+'px "Arial Black","Microsoft YaHei",sans-serif'
+   g.textAlign='right';g.textBaseline='middle';g.fillStyle='#ffdf91';g.shadowColor='#002243';g.shadowBlur=8;g.shadowOffsetY=3
+   g.fillText('Demo',W/2+titleWidth/2+titleSize*.9,titleY-titleSize*.44);g.restore()
  }
   if(about){
    const lines=tr('about')

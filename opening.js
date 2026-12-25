@@ -144,7 +144,13 @@ function paintMenu(){
  if(levels)label(tr('selectTitle'),W/2,B*.088,max(21,38*s))
  else if(langPage)label(tr('languageTitle'),W/2,B*.13,max(26,54*s))
  else{
-   label('rod on rods',W/2,B*.13,s*94)
+   const title='rod on rods',titleSize=s*94,titleY=B*.13
+   label(title,W/2,titleY,titleSize)
+   g.save();g.font='900 '+titleSize+'px "Arial Black","Microsoft YaHei",sans-serif'
+   const titleWidth=g.measureText(title).width;g.restore()
+   g.save();g.font='italic 900 '+max(13,titleSize*.24)+'px "Arial Black","Microsoft YaHei",sans-serif'
+   g.textAlign='right';g.textBaseline='middle';g.fillStyle='#ffdf91';g.shadowColor='#002243';g.shadowBlur=8;g.shadowOffsetY=3
+   g.fillText('Demo',W/2+titleWidth/2+titleSize*.9,titleY-titleSize*.44);g.restore()
  }
   if(about){
    const lines=tr('about')

@@ -1,9 +1,11 @@
-# rod on rods
+# Rod on Rods *[Demo]*
 
 **English** | [简体中文](README.zh-CN.md)
 
 A small browser puzzle game about balance, rods, weight and railway switches.
 The game is built with Three.js.
+
+> **Demo:** This game is still in development — to be continued.
 
 The default interface language is **English**. Chinese is available from the
 main menu via **Language → 中文**.

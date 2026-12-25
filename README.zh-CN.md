@@ -1,8 +1,10 @@
-# rod on rods
+# Rod on Rods *[Demo]*
 
 [English](README.md) | **简体中文**
 
 一款围绕平衡、杆子、重心与铁路机关展开的浏览器解谜游戏，使用 Three.js 搭建。
+
+> **Demo：** 本游戏仍处于 Demo 阶段，未完待续。
 
 界面默认语言为 **英文**。在主菜单进入 **Language → 中文** 即可切换为中文。
 
