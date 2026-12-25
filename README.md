@@ -1,27 +1,21 @@
 # rod on rods
 
+**English** | [简体中文](README.zh-CN.md)
+
 A small browser puzzle game about balance, rods, weight and railway switches.
-The game is built with Three.js and uses only procedural Web Audio sound: there
-are no external textures or audio files to download at runtime.
+The game is built with Three.js.
 
 The default interface language is **English**. Chinese is available from the
 main menu via **Language → 中文**.
 
-## Play
+**Play online:** https://sdsds222.github.io/Rod_on_Rods/
 
-Open **SkyRod-Meadow.html** in a current desktop browser (Chrome or Edge
-recommended). It is a single, self-contained file and works offline.
+## Screenshots
 
-You can also serve this folder and open `index.html` directly:
-
-```sh
-python -m http.server 8000
-```
-
-Then visit `http://localhost:8000/`.
-
-Click or drag once to unlock the synthesized audio. The speaker button in the
-top-right corner (or the `S` key) toggles sound on and off.
+| | |
+| :---: | :---: |
+| ![Main menu](pictures/main.png) | ![Mirror Lake · 03](pictures/scene1.png) |
+| ![Meadow · 05](pictures/scene2.png) | ![Railway · 08](pictures/scene3.png) |
 
 ## How to play
 
@@ -32,9 +26,7 @@ top-right corner (or the `S` key) toggles sound on and off.
   ends rest on different `< >` shaped tracks.
 - Reach the paired end rails to finish a level.
 
-The rod is also used as a bridge, a lever and a switch trigger. Red-and-white
-gate arms block the rider but let the rod pass. Latching switches stay open
-after being touched by the rod.
+Later levels also introduce special rods and mechanisms.
 
 ## Controls
 
@@ -52,7 +44,6 @@ after being touched by the rod.
 | `R` | Retry level |
 | `H` | Controls help |
 | `M` | Main menu |
-| `S` | Mute / unmute |
 
 ## Content
 
@@ -70,33 +61,6 @@ scene name and level number.
 The flask button at the bottom-right of the main menu opens test level select.
 It is hidden during normal play and does not change saved progress.
 
-## Audio
-
-All sound is generated live with the Web Audio API:
-
-- scene ambience (lake water, meadow wind and birds, railway rumble);
-- material-specific rod movement sounds;
-- soft clothing rustle when moving the rider;
-- collision sounds and scene-specific fall sounds;
-- menu slide / selection cues;
-- a dark door-passage cue with a wordless synthesized choir.
-
-Open **AudioPreview.html** from this folder to audition the individual sounds
-and ambience layers. The preview uses the same `audio.js` engine as the game.
-
-## Build and test
-
-Requires Node.js. There are no npm dependencies.
-
-```sh
-node Tools/pack.cjs
-node Tests/rules.cjs
-```
-
-`Tools/pack.cjs` embeds `mist.png` into `mist.js` and builds the single-file
-game **SkyRod-Meadow.html** from `index.html`. `Tests/rules.cjs` checks the
-geometry, support, collision and switch rules.
-
 ## Project layout
 
 | File | Purpose |
@@ -107,14 +71,10 @@ geometry, support, collision and switch rules.
 | `physics.js` | Course data, support and collision rules |
 | `display.js` | Main loop, transitions and HUD |
 | `opening.js` | Main menu, language menu and level select |
-| `audio.js` | Procedural sound engine |
 | `yard.js`, `railway.js` | Railway hardware, rails and final gate |
 | `lake.js`, `meadow.js`, `pilot.js` | Scene art and character rendering |
 | `three.js` | Three.js (MIT license, see `THREE-LICENSE.txt`) |
 | `mist.png`, `mist.js` | Character spritesheet and generated embedding |
-| `AudioPreview.html` | Standalone sound audition page |
-| `Tools/pack.cjs` | Single-file build script |
-| `Tests/rules.cjs` | Physics/rules regression test |
 
 ## Credits
 
