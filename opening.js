@@ -144,7 +144,7 @@ function paintMenu(){
  if(levels)label(tr('selectTitle'),W/2,B*.088,max(21,38*s))
  else if(langPage)label(tr('languageTitle'),W/2,B*.13,max(26,54*s))
  else{
-   const title='rod on rods',titleSize=s*94,titleY=B*.13
+   const title='Rod on Rods',titleSize=s*94,titleY=B*.13
    label(title,W/2,titleY,titleSize)
    g.save();g.font='900 '+titleSize+'px "Arial Black","Microsoft YaHei",sans-serif'
    const titleWidth=g.measureText(title).width;g.restore()
