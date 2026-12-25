@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rod on rods · Audio Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#101925;color:#eff8ff;font:15px/1.6 Arial,"Microsoft YaHei",sans-serif}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:1px}small{color:#8fa8bb}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-top:22px}
+section{background:#182737;border:1px solid #ffffff22;border-radius:16px;padding:14px 16px}
+h2{font-size:15px;margin:0 0 10px;color:#ffd788;letter-spacing:.5px}
+button{border:1px solid #ffffff2a;background:#22394d;color:#eef8ff;border-radius:10px;padding:8px 12px;margin:4px 5px 4px 0;cursor:pointer;font:inherit}
+button:hover,button:focus-visible,button.active{background:#2d526b;border-color:#86dcff}
+#mute{position:fixed;right:18px;top:18px;background:#0c1620}
+</style>
+<h1>rod on rods · Audio Preview</h1>
+<small>Click any button once to unlock audio. Every sound below is synthesized live by the game's own audio engine.</small>
+<button id="mute">Mute</button>
+<div class="grid">
+ <section><h2>Main Menu</h2>
+  <button data-act="menuSlide">Menu slide</button><button data-act="menuSelect">Menu select</button>
+ </section>
+ <section><h2>Dragging</h2>
+  <button data-act="slideMove:0">Lake · wood slide</button><button data-act="slideMove:3">Meadow · slide</button><button data-act="slideMove:6">Railway · metal slide</button><button data-act="shift">Cloth rustle</button>
+ </section>
+ <section><h2>Collisions</h2>
+  <button data-act="hit:0">Lake hit</button><button data-act="hit:3">Meadow hit</button><button data-act="hit:6">Railway hit</button>
+ </section>
+ <section><h2>Falls</h2>
+  <button data-act="fall:0">Lake fall</button><button data-act="fall:3">Meadow fall</button><button data-act="fall:6">Railway fall</button>
+ </section>
+ <section><h2>Completion</h2>
+  <button data-act="doorPass">Door opens &amp; closes</button>
+ </section>
+ <section><h2>Scene ambience</h2>
+  <button data-act="amb:0">Lake</button><button data-act="amb:3">Meadow</button><button data-act="amb:6">Railway</button>
+ </section>
+</div>
+<script src="audio.js"></script>
+<script>
+let previewStage=0,last=performance.now()
+function loop(time){
+ const dt=Math.min(.06,(time-last)/1000);last=time
+ SkyAudio.tick(dt,previewStage,false)
+ requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)
+document.querySelectorAll('button[data-act]').forEach(button=>{
+ button.onclick=()=>{
+  SkyAudio.unlock()
+  const [act,arg]=button.dataset.act.split(':')
+  if(act==='menuSlide')SkyAudio.menuSlide(1)
+  else if(act==='menuSelect')SkyAudio.menuSelect()
+  else if(act==='slideMove')SkyAudio.slide('move',+arg,1)
+  else if(act==='shift')SkyAudio.slide('shift',0,1)
+  else if(act==='hit')SkyAudio.hit(+arg)
+  else if(act==='fall')SkyAudio.fall(+arg)
+  else if(act==='doorPass')SkyAudio.doorPass()
+  else if(act==='amb'){
+   previewStage=+arg
+   document.querySelectorAll('button[data-act^="amb:"]').forEach(other=>other.classList.toggle('active',other===button))
+  }
+ }
+})
+document.querySelector('button[data-act="amb:0"]').classList.add('active')
+const muteButton=document.getElementById('mute')
+muteButton.onclick=()=>{
+ SkyAudio.unlock();SkyAudio.toggleMute()
+ muteButton.textContent=SkyAudio.muted()?'Unmute':'Mute'
+}
+</script>
+</html>

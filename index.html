@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rod on rods</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#89cbf1;color:#f7fcff;font:600 14px "Microsoft YaHei",sans-serif;user-select:none}
+canvas,#veil,#done{position:fixed;inset:0;touch-action:none}
+header,nav,#tip,#helpbox,article{position:fixed;background:#092035dd;box-shadow:0 4px 18px #13365026;border:1px solid #d5f4ff55;backdrop-filter:blur(8px);border-radius:15px}
+header,nav,button,#tip{display:flex;align-items:center}
+header,nav{top:20px;height:46px}header{left:20px;padding:0 16px;gap:12px;letter-spacing:2px}header b{color:#91ede1;font:700 16px monospace;letter-spacing:1px}
+nav{right:20px;padding:3px;gap:3px}
+button{border:0;padding:0;cursor:pointer;justify-content:center;width:38px;height:38px;border-radius:11px;background:transparent;color:inherit}
+button:is(:hover,:focus-visible),button[aria-pressed=true]{background:#cfecff29;color:#92ffe4}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sound .cut{display:none}#sound[aria-pressed=true] .cut{display:block}#sound[aria-pressed=true] .wave{display:none}
+#tip{bottom:7%;left:50%;transform:translateX(-50%);padding:8px 16px;pointer-events:none}#tip:empty,[hidden]{display:none!important}
+#helpbox{right:20px;top:73px;padding:16px 20px;font-weight:400;line-height:2;white-space:pre-line}
+#veil{pointer-events:none;background:#000;opacity:0}
+.crossing header,.crossing nav,.crossing #helpbox{display:none}
+#done{display:grid;place-items:center;background:transparent} #done article{background:#000;border:0;box-shadow:none}article{text-align:center;padding:24px 48px}h2{font-size:21px;letter-spacing:4px;margin:0}#stats{font-weight:400;color:#aae1ef}#demoNote{font-weight:400;color:#ffdf91;margin:8px 0 0;letter-spacing:.5px}#again{margin:auto;background:#ffffff21}
+@media(max-width:430px){nav button{width:30px}header{padding:0 7px!important;gap:4px!important}} @media(max-width:540px){header,nav{top:10px;zoom:.8}header{left:10px;padding:0 10px;gap:6px}nav{right:10px}}
+header{color:white;text-shadow:0 2px 4px #071b32,0 0 12px #051d39ba;background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;gap:10px}
+nav{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;gap:6px}
+nav button{background:transparent;color:#fff;filter:drop-shadow(0 2px 4px #00152cd9)}
+nav button:is(:hover,:focus-visible),nav button[aria-pressed=true]{background:transparent;color:#fff;filter:drop-shadow(0 0 6px #ffffffcc) drop-shadow(0 2px 4px #00152cd9)}
+header strong{font-size:24px;letter-spacing:4px}header b{color:white;border-left:1px solid #fff9;padding-left:11px}
+.opening header,.opening nav,.opening #tip,.opening #helpbox{display:none}
+#homeLink{position:fixed;z-index:6;transform:translate(-50%,-50%);color:#fff;font-family:"Arial Black","Microsoft YaHei",sans-serif;font-weight:900;white-space:nowrap;text-decoration:underline;text-shadow:0 2px 4px #002243,0 0 8px #002243;cursor:pointer}
+#homeLink:hover,#homeLink:focus-visible{color:#92ffe4;outline:none}
+#copyright{display:none;position:fixed;left:20px;bottom:16px;z-index:4;color:#ffffffe0;font-size:12px;letter-spacing:.6px;text-shadow:0 1px 4px #00234acc;pointer-events:none}
+.opening #copyright{display:block}
+@media(max-width:530px){header #name{display:none}header{gap:4px}header strong{font-size:19px}}
+#debug{position:fixed;right:18px;bottom:16px;display:none;justify-items:end;gap:8px;z-index:3}
+.opening #debug{display:grid}
+#debugToggle,#debugGrid{background:#0a2036e8;border:1px solid #d9f3ff50;box-shadow:0 4px 16px #07223935;border-radius:14px}
+#debugToggle{width:42px;height:42px}
+#debugToggle:hover,#debugToggle[aria-expanded=true]{color:#8feae4}
+.testing #debugToggle{color:#ffe198;border-color:#ffcd62}
+.testing #debugToggle:before{content:attr(data-label);position:absolute;right:48px;text-shadow:0 1px 5px #00132e;color:#fff}
+#debugGrid{padding:14px;display:grid;grid-template-columns:auto repeat(3,1fr);gap:6px;align-items:center;max-height:70vh;overflow:auto}
+#debugGrid strong,#debugGrid small{grid-column:1/-1}
+#debugGrid strong{letter-spacing:2px;margin-bottom:5px}
+#debugGrid small{font-weight:400;color:#c0d2e3;margin-top:6px}
+#debugGrid span{color:#99ddd9;padding-right:6px}
+#debugGrid button{width:60px;height:46px;background:#ffffff10;flex-direction:column;gap:2px;font-size:13px}
+#debugGrid button:before{content:attr(data-num);font:700 12px monospace;color:#8ed7d3}
+#debugGrid button:after{content:attr(data-name)}
+#debugGrid button:is(:hover,:focus-visible,[aria-current=true]){background:#ffffff30;outline:1px solid #ffe198}
+</style>
+<canvas id="world"></canvas><canvas id="hud"></canvas>
+<header><strong id="place"></strong><b id="num"></b></header>
+<nav>
+<button id="home" title="Main menu · M" aria-label="Main menu"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10M9 20v-6h6v6"/></svg></button>
+<button id="look" title="Character · C" aria-label="Preview character"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg></button>
+<button id="reset" title="Retry · R" aria-label="Retry"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button>
+<button id="help" title="Controls · H" aria-label="Controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/></svg></button>
+<button id="sound" title="Sound · S" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h3.5L13 5v14l-5.5-4H4Z"/><g class="wave"><path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/></g><path class="cut" d="m16 9 5 6m0-6-5 6"/></svg></button></nav>
+<div id="tip"></div><div id="helpbox" hidden>Drag the rod to move
+Drag the red tip to rotate
+Drag the rider to shift weight
+Right-drag to look · Scroll to zoom</div>
+<a id="homeLink" href="https://github.com/sdsds222/" target="_blank" rel="noopener noreferrer" hidden>Homepage: https://github.com/sdsds222/</a>
+<div id="copyright">© 2026 sdsds222</div>
+<div id="veil"></div>
+<div id="done" hidden><article><h2>Thank you for playing!</h2><p id="stats"></p><p id="demoNote"></p><button id="again" title="Back to main menu" aria-label="Back to main menu"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button></article></div>
+<aside id="debug">
+<div id="debugGrid" hidden><strong>Test levels</strong></div>
+<button id="debugToggle" aria-label="Test levels" aria-expanded="false" aria-controls="debugGrid" title="Test levels"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/><circle cx="11" cy="17" r=".65"/></svg></button>
+</aside>
+<script src="three.js"></script><script src="physics.js"></script><script src="mist.js"></script><script src="pilot.js"></script><script src="audio.js"></script><script src="game.js"></script><script src="yard.js"></script><script src="lake.js"></script><script src="meadow.js"></script><script src="railway.js"></script><script src="opening.js"></script><script src="display.js"></script></html>

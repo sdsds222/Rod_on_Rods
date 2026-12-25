@@ -1,0 +1,11 @@
+{
+  "name": "rod-on-rods",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small browser puzzle game about balance, rods and railway switches.",
+  "author": "sdsds222 (https://github.com/sdsds222/)",
+  "scripts": {
+    "build": "node Tools/pack.cjs",
+    "test": "node Tests/rules.cjs"
+  }
+}
