@@ -8,7 +8,7 @@ The game is built with Three.js.
 > **Demo:** This game is still in development — to be continued.
 
 The default interface language is **English**. Chinese is available from the
-main menu via **Language → 中文**.
+main menu via **语言 Language → 中文**.
 
 **Play online:** https://sdsds222.github.io/Rod_on_Rods/
 
@@ -72,7 +72,7 @@ Hover over the bottom-right corner of the main menu to reveal the flask. Click i
 
 | File | Purpose |
 | --- | --- |
-| [Rod-on-Rods-Demo-itch.zip](Rod-on-Rods-Demo-itch.zip) | HTML5 upload for itch.io |
+| [game_en.zip](game_en.zip) | HTML5 upload for itch.io |
 | `SkyRod-Meadow.html` | Ready-to-play single-file build |
 | `index.html` | Development entry point and UI shell |
 | `game.js` | Input, camera and game flow |

@@ -6,7 +6,7 @@
 
 > **Demo：** 本游戏仍处于 Demo 阶段，未完待续。
 
-界面默认语言为 **英文**。在主菜单进入 **Language → 中文** 即可切换为中文。
+界面默认语言为 **英文**。在主菜单进入 **语言 Language → 中文** 即可切换为中文。
 
 **在线游玩：** https://sdsds222.github.io/Rod_on_Rods/
 
@@ -67,7 +67,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Rod-on-Rods-Demo-itch.zip](Rod-on-Rods-Demo-itch.zip) | itch.io 网页发布包 |
+| [game_en.zip](game_en.zip) | itch.io 网页发布包 |
 | `SkyRod-Meadow.html` | 可直接游玩的单文件版本 |
 | `index.html` | 开发入口与 UI 外壳 |
 | `game.js` | 输入、镜头与游戏流程 |

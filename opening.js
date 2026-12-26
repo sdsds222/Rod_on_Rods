@@ -2,6 +2,7 @@ const saveKey='skyrod.progress.v1'
 let replay=false,testing=false
 const debugGrid=$('debugGrid'),debugToggle=$('debugToggle')
 function showDebug(open){
+ $('debug').classList.toggle('expanded',open)
  debugGrid.hidden=!open
  debugToggle.setAttribute('aria-expanded',String(open))
  for(const key of debugGrid.querySelectorAll('button'))key.setAttribute('aria-current',String(mode!=='menu'&&stage===+key.value))
@@ -14,7 +15,48 @@ $('noFall').onchange=e=>{
    if(status.fail)loseSupport()
  }
 }
+// A WebView may retarget the second tap's click to the newly revealed panel.
+let openingTap=null
+document.addEventListener('click',e=>{
+ const t=openingTap
+ openingTap=null
+ if(t&&e.detail&&e.timeStamp-t.time<400&&hypot(e.clientX-t.x,e.clientY-t.y)<12){
+  e.preventDefault()
+  e.stopImmediatePropagation()
+ }
+},true)
 debugToggle.onclick=()=>showDebug(debugGrid.hidden)
+// Observe taps without intercepting swipes or a second pointer used for zoom.
+let cornerTouch=null,lastCornerTap=null
+document.addEventListener('pointerdown',e=>{
+ openingTap=null
+ const bottom=B-e.clientY
+ const inCorner=mode==='menu'?bottom<=74:mode==='play'&&bottom>=52&&bottom<=120
+ if(e.pointerType!=='touch'||!e.isPrimary||e.target!==hud||!debugGrid.hidden||
+    e.clientX<W-74||!inCorner){
+   cornerTouch=lastCornerTap=null
+   return
+ }
+ cornerTouch={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,mode}
+},true)
+document.addEventListener('pointermove',e=>{
+ const t=cornerTouch
+ if(t&&e.pointerId===t.id&&hypot(e.clientX-t.x,e.clientY-t.y)>10)cornerTouch=lastCornerTap=null
+},true)
+document.addEventListener('pointercancel',()=>{cornerTouch=lastCornerTap=null},true)
+document.addEventListener('pointerup',e=>{
+ const t=cornerTouch,prev=lastCornerTap
+ cornerTouch=null
+ if(!t||t.id!==e.pointerId||mode!==t.mode||e.timeStamp-t.time>290||
+    hypot(e.clientX-t.x,e.clientY-t.y)>10){lastCornerTap=null;return}
+ if(prev&&prev.mode===mode&&e.timeStamp-prev.time<420&&hypot(t.x-prev.x,t.y-prev.y)<32){
+   lastCornerTap=null
+   $('helpbox').hidden=true
+   openingTap={x:e.clientX,y:e.clientY,time:e.timeStamp}
+   showDebug(true)
+   SkyAudio.click()
+ }else lastCornerTap={...t,time:e.timeStamp}
+})
 for(let i=0;i<levelCount;i++){
  const place=places[Math.floor(i/3)]
  if(i%3===0){
@@ -153,11 +195,11 @@ function paintMenu(){
  const s=menuScale(),mid=W*.416,span=y=>s*135*railScale(y)
  function label(text,x,y,size,color='#fff',align='center'){
    g.save();g.textAlign=align;g.textBaseline='middle';g.font='900 '+size+'px "Arial Black","Microsoft YaHei",sans-serif'
-   g.fillStyle=color;g.shadowColor='#002243';g.shadowBlur=8;g.shadowOffsetY=3;g.fillText(text,x,y);g.restore()
+   g.fillStyle=color;g.shadowColor='#002243';g.shadowBlur=8;g.shadowOffsetY=3;g.fillText(text,x,y,align==='left'?Math.max(1,W-x-9):W*.97);g.restore()
  }
   const levels=menuPage==='levels',about=menuPage==='about',langPage=menuPage==='language'
   const homeLink=$('homeLink')
-  homeLink.hidden=!about
+  if(homeLink)homeLink.hidden=!about
  const base=levels?.156:about?.736:.29
  if(levels)label(tr('selectTitle'),W/2,B*.088,max(21,38*s))
  else if(langPage)label(tr('languageTitle'),W/2,B*.13,max(26,54*s))
@@ -173,11 +215,13 @@ function paintMenu(){
   if(about){
    const lines=tr('about')
    lines.forEach((line,i)=>label(line,W/2,(.23+i*.041)*B,max(11,(i?21:30)*s),i?'#fff':'#ffdf91'))
-   const text=tr('homepage'),size=max(11,21*s)
-   if(homeLink.textContent!==text)homeLink.textContent=text
-   homeLink.style.left=W/2+'px'
-   homeLink.style.top=(.23+lines.length*.041)*B+'px'
-   homeLink.style.fontSize=size+'px'
+   if(homeLink){
+     const text=tr('homepage')+homeLink.href,size=max(11,21*s)
+     if(homeLink.textContent!==text)homeLink.textContent=text
+     homeLink.style.left=W/2+'px'
+     homeLink.style.top=(.23+lines.length*.041)*B+'px'
+     homeLink.style.fontSize=size+'px'
+   }
   }
  for(const k of [-1,1]){
    const end=stationY(stations().length-1)+(levels?.035:.068)

@@ -47,9 +47,9 @@ const TEXT={
   viewFlat:'View is too flat — tilt the camera slightly',doneTitle:'Thank you for playing!',finalNote:'This is a demo build — to be continued.',test:'Test',falls:'Falls',
   testLevels:'Test levels',testTag:'TEST',back:'Back',selectTitle:'SELECT LEVEL',aboutTitle:'About the Game',
   dragHint:'Drag to choose · release to confirm',home:'Main menu · M',look:'Character · C',retry:'Retry · R',controls:'Controls · H',again:'Back to main menu',
-  language:'Language',languageTitle:'Language',sound:'Sound · S',soundOff:'Muted · S',twoPoints:'Two points hold the rod',
+  language:'语言 Language',languageTitle:'Language',sound:'Sound · S',soundOff:'Muted · S',twoPoints:'Two points hold the rod',
   about:['About the Game','Keep the center of gravity between two supports','Drag the rod to move · drag the red tip to rotate · drag the rider to shift weight','Rest each end on one of the < > shaped tracks to reach the next station','Right-drag to look around   ·   Scroll to zoom   ·   T top view','Progress is saved in this browser','','Author: sdsds222'],
-  homepage:'Homepage: https://github.com/sdsds222/',
+  homepage:'Homepage: ',
   help:['Drag the rod to move','Drag the red tip to rotate','Drag the rider to shift weight','Right-drag to look · Scroll to zoom'],
   places:['Mirror Lake','Meadow','Railway','Cloud Sea'],
   hints:['Drag the yellow rod','Drag the red end to rotate','Drag the red end to rotate','Drag the yellow rod to move','Drag the yellow rod to move · drag the rider to shift weight','Drag the rider to shift weight','Drag the yellow rod · drag the red end to rotate','Drag the yellow rod · drag the red end to rotate · drag the rider to shift weight'],
@@ -59,9 +59,9 @@ const TEXT={
   viewFlat:'视角太平，请稍微俯视或仰视',doneTitle:'感谢游玩！',finalNote:'本游戏仅为 Demo 演示，未完待续。',test:'测试',falls:'坠落',
   testLevels:'测试选关',testTag:'测试',back:'返回',selectTitle:'选 择 关 卡',aboutTitle:'关于游戏',
   dragHint:'拖动选择 · 松手确认',home:'返回主菜单 · M',look:'角色 · C',retry:'重来 · R',controls:'操作说明 · H',again:'返回主菜单',
-  language:'语言',languageTitle:'语言',sound:'声音 · S',soundOff:'已静音 · S',twoPoints:'两点托住杆身',
+  language:'语言 Language',languageTitle:'语言',sound:'声音 · S',soundOff:'已静音 · S',twoPoints:'两点托住杆身',
   about:['关于游戏','让重心留在两个支点之间','拖动杆身平移，拖红端旋转，拖人物改变重心','将杆的两端分别搭在 < > 形状的轨道上，即可前往下一站','右键环视   ·   滚轮缩放   ·   T 俯视','进度保存在当前浏览器','','作者：sdsds222'],
-  homepage:'主页：https://github.com/sdsds222/',
+  homepage:'主页：',
   help:['拖杆身　平移','拖红端　旋转','拖人物　移重心','右键环视　滚轮缩放'],
   places:['镜湖','草原','铁路','云端'],
   hints:['拖动黄色杆','拖动红色端点旋转','拖动红色端点旋转','拖动黄色杆移动','拖动黄色杆移动 · 拖动人物移重心','拖动人物移重心','拖动黄色杆 · 拖动红色端点旋转','拖动黄色杆 · 拖动红色端点旋转 · 拖动人物移重心'],
@@ -80,18 +80,25 @@ TEXT.zh.about[4]=TEXT.zh.help[3]
 if(touchUI){
  TEXT.en.help.length=TEXT.zh.help.length=5
 }
-let lang='en'
-try{const saved=localStorage.getItem('skyrod.lang');if(saved==='en'||saved==='zh')lang=saved}catch{}
+const defaultLang=document.documentElement.lang.startsWith('zh')?'zh':'en'
+const languageKey='skyrod.lang.'+defaultLang
+let lang=defaultLang
+try{const saved=localStorage.getItem(languageKey);if(saved==='en'||saved==='zh')lang=saved}catch{}
 let places=TEXT[lang].places,hints=TEXT[lang].hints
 const FAIL_ZH={'Out of bounds':'越界','Not enough support':'支点不足','Center of gravity out of range':'重心越界'}
 const tr=key=>TEXT[lang][key]
 function failText(text){return lang==='zh'?FAIL_ZH[text]||text:text}
+function setButtonLabel(e,text){
+ e.setAttribute('aria-label',text)
+ if(touchUI||navigator.maxTouchPoints>0)e.removeAttribute('title')
+ else e.title=text
+}
 function applyLanguage(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en'
  $('helpbox').textContent=tr('help').join('\n')
  $('done').querySelector('h2').textContent=tr('doneTitle')
  $('demoNote').textContent=tr('finalNote')
- const label=(id,text)=>{const e=$(id);e.title=text;e.setAttribute('aria-label',text)}
+ const label=(id,text)=>setButtonLabel($(id),text)
  label('home',tr('home'));label('look',tr('look'));label('reset',tr('retry'));label('help',tr('controls'));label('again',tr('again'))
  updateSoundLabel()
  $('fallLabel').textContent=lang==='zh'?'关闭坠落':'Disable falling'
@@ -105,11 +112,11 @@ function applyLanguage(){
 }
 function updateSoundLabel(){
  const m=SkyAudio.muted(),b=$('sound'),text=tr(m?'soundOff':'sound')
- b.title=text;b.setAttribute('aria-label',text);b.setAttribute('aria-pressed',String(m))
+ setButtonLabel(b,text);b.setAttribute('aria-pressed',String(m))
 }
 function setLanguage(code){
  lang=code==='zh'?'zh':'en';places=TEXT[lang].places;hints=TEXT[lang].hints
- try{localStorage.setItem('skyrod.lang',lang)}catch{}
+ try{localStorage.setItem(languageKey,lang)}catch{}
  applyLanguage()
 }
 const seen=new Set()
@@ -220,7 +227,15 @@ function endTouch(e){
 function clearInput(){
  touches.clear();pinch=null;cancelGrip()
 }
-hud.oncontextmenu=e=>e.preventDefault()
+// Embedded mobile browsers can open a native callout on a held canvas or icon.
+function preventCallout(e){if(e.cancelable)e.preventDefault()}
+for(const event of ['contextmenu','selectstart','dragstart']){
+ document.addEventListener(event,preventCallout,{capture:true,passive:false})
+}
+// Keep native taps on buttons and scrolling in the help panel.
+for(const event of ['touchstart','touchmove']){
+ hud.addEventListener(event,preventCallout,{passive:false})
+}
 hud.onpointerdown=e=>{
   SkyAudio.unlock()
   const touch=e.pointerType==='touch'
