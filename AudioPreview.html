@@ -14,9 +14,11 @@ button:hover,button:focus-visible,button.active{background:#2d526b;border-color:
 #mute{position:fixed;right:18px;top:18px;background:#0c1620}
 </style>
 <h1>Rod on Rods · Audio Preview</h1>
-<small>Click any button once to unlock audio. Every sound below is synthesized live by the game's own audio engine.</small>
+<small>Click any button once to unlock audio. Select a scene or a recording to audition the game mix.</small>
 <button id="mute">Mute</button>
 <div class="grid">
+ <section><h2>Music</h2><button data-act="music:opening">Opening · Where the Clouds End</button><button data-act="music:ending">Ending · A Thread of Sky</button></section>
+
  <section><h2>Main Menu</h2>
   <button data-act="menuSlide">Menu slide</button><button data-act="menuSelect">Menu select</button>
  </section>
@@ -36,12 +38,12 @@ button:hover,button:focus-visible,button.active{background:#2d526b;border-color:
   <button data-act="amb:0">Lake</button><button data-act="amb:3">Meadow</button><button data-act="amb:6">Railway</button>
  </section>
 </div>
-<script src="audio.js"></script>
+<script src="bookends.js"></script><script src="audio.js"></script>
 <script>
-let previewStage=0,last=performance.now()
+let cue="",previewStage=0,last=performance.now()
 function loop(time){
  const dt=Math.min(.06,(time-last)/1000);last=time
- SkyAudio.tick(dt,previewStage,false)
+ SkyAudio.tick(dt,previewStage,cue==="opening",cue==="ending")
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
@@ -56,9 +58,10 @@ document.querySelectorAll('button[data-act]').forEach(button=>{
   else if(act==='hit')SkyAudio.hit(+arg)
   else if(act==='fall')SkyAudio.fall(+arg)
   else if(act==='doorPass')SkyAudio.doorPass()
-  else if(act==='amb'){
-   previewStage=+arg
-   document.querySelectorAll('button[data-act^="amb:"]').forEach(other=>other.classList.toggle('active',other===button))
+  else if(act==='amb'||act==='music'){
+
+   cue=arg;previewStage=arg==="ending"?9:+arg||0
+   document.querySelectorAll('button[data-act^="amb:"],button[data-act^="music:"]').forEach(other=>other.classList.toggle('active',other===button))
   }
  }
 })

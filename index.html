@@ -12,11 +12,18 @@ button{border:0;padding:0;cursor:pointer;justify-content:center;width:38px;heigh
 button:is(:hover,:focus-visible),button[aria-pressed=true]{background:#cfecff29;color:#92ffe4}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #sound .cut{display:none}#sound[aria-pressed=true] .cut{display:block}#sound[aria-pressed=true] .wave{display:none}
-#tip{bottom:7%;left:50%;transform:translateX(-50%);padding:8px 16px;pointer-events:none}#tip:empty,[hidden]{display:none!important}
+#tip{bottom:3%;left:50%;transform:translateX(-50%);padding:8px 16px;pointer-events:none}#tip:empty,[hidden]{display:none!important}
 #helpbox{right:20px;top:73px;padding:16px 20px;font-weight:400;line-height:2;white-space:pre-line}
 #veil{pointer-events:none;background:#000;opacity:0}
 .crossing header,.crossing nav,.crossing #helpbox{display:none}
-#done{display:grid;place-items:center;background:transparent} #done article{background:#000;border:0;box-shadow:none}article{text-align:center;padding:24px 48px}h2{font-size:21px;letter-spacing:4px;margin:0}#stats{font-weight:400;color:#aae1ef}#demoNote{font-weight:400;color:#ffdf91;margin:8px 0 0;letter-spacing:.5px}#again{margin:auto;background:#ffffff21}
+#done{display:grid;place-items:center;background:transparent} #done article{background:none;border:0;box-shadow:none;backdrop-filter:none;color:#203555;text-shadow:0 1px 6px #fff,0 0 16px #fff;animation:appear 1.1s ease-out;padding:10px;max-width:90vw}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#done h2{font-size:clamp(15px,3.2vh,21px);letter-spacing:2px}
+#done article{width:clamp(230px,49vh,430px)}
+#done #stats,#done #demoNote{font-weight:600;color:inherit}
+#done #again{background:#ffffff70;margin:18px auto 0;border:1px solid #fff;border-radius:50%}
+#done #again:hover{background:white;color:#234366}
+article{text-align:center;padding:24px 48px}h2{font-size:21px;letter-spacing:4px;margin:0}#stats{font-weight:400;color:#aae1ef}#demoNote{font-weight:400;color:#ffdf91;margin:8px 0 0;letter-spacing:.5px}#again{margin:auto;background:#ffffff21}
 @media(max-width:430px){nav button{width:30px}header{padding:0 7px!important;gap:4px!important}} @media(max-width:540px){header,nav{top:10px;zoom:.8}header{left:10px;padding:0 10px;gap:6px}nav{right:10px}}
 header{color:white;text-shadow:0 2px 4px #071b32,0 0 12px #051d39ba;background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;gap:10px}
 nav{background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;gap:6px}
@@ -30,9 +37,13 @@ header strong{font-size:24px;letter-spacing:4px}header b{color:white;border-left
 .opening #copyright{display:block}
 @media(max-width:530px){header #name{display:none}header{gap:4px}header strong{font-size:19px}}
 #debug{position:fixed;right:18px;bottom:16px;display:none;justify-items:end;gap:8px;z-index:3}
-.opening #debug{display:grid}
+.opening #debug,.testing:not(.crossing) #debug{display:grid}
+#debugGrid label{grid-column:1/-1;display:flex;align-items:center;gap:9px;cursor:pointer;padding:9px 0;border-bottom:1px solid #ffffff29}
+#noFall{margin:0;accent-color:#74e4cd;width:17px;height:17px}
 #debugToggle,#debugGrid{background:#0a2036e8;border:1px solid #d9f3ff50;box-shadow:0 4px 16px #07223935;border-radius:14px}
-#debugToggle{width:42px;height:42px}
+#debugToggle{width:42px;height:42px;opacity:0;transition:opacity .18s}
+#debugToggle:is(:hover,:focus-visible,[aria-expanded=true]){opacity:1}
+#debugToggle:before{pointer-events:none}
 #debugToggle:hover,#debugToggle[aria-expanded=true]{color:#8feae4}
 .testing #debugToggle{color:#ffe198;border-color:#ffcd62}
 .testing #debugToggle:before{content:attr(data-label);position:absolute;right:48px;text-shadow:0 1px 5px #00132e;color:#fff}
@@ -45,6 +56,24 @@ header strong{font-size:24px;letter-spacing:4px}header b{color:white;border-left
 #debugGrid button:before{content:attr(data-num);font:700 12px monospace;color:#8ed7d3}
 #debugGrid button:after{content:attr(data-name)}
 #debugGrid button:is(:hover,:focus-visible,[aria-current=true]){background:#ffffff30;outline:1px solid #ffe198}
+body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header{pointer-events:none}
+@media(pointer:coarse){
+ button{touch-action:manipulation}
+ #helpbox{max-width:94vw;max-height:73vh;overflow:auto;right:3vw;top:56px;padding:10px 14px}
+ #tip{white-space:normal;text-align:center;width:max-content;max-width:92vw;font-size:12px;padding:6px 12px}
+ #debugToggle[aria-expanded=false]{pointer-events:none}
+ header,nav{top:6px;zoom:1}
+ nav{right:5px;gap:0}
+ nav button{width:40px;height:42px}
+ header{left:6px}
+ header strong{font-size:16px;letter-spacing:1px}
+ header b{font-size:13px;padding-left:5px}
+}
+@media(pointer:coarse) and (max-width:370px){
+ nav button{width:35px}
+ header strong{font-size:14px}
+}
 </style>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
 <header><strong id="place"></strong><b id="num"></b></header>
@@ -63,7 +92,7 @@ Right-drag to look · Scroll to zoom</div>
 <div id="veil"></div>
 <div id="done" hidden><article><h2>Thank you for playing!</h2><p id="stats"></p><p id="demoNote"></p><button id="again" title="Back to main menu" aria-label="Back to main menu"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button></article></div>
 <aside id="debug">
-<div id="debugGrid" hidden><strong>Test levels</strong></div>
+<div id="debugGrid" hidden><strong>Test levels</strong><label><input type="checkbox" id="noFall"><b id="fallLabel">Disable falling</b></label></div>
 <button id="debugToggle" aria-label="Test levels" aria-expanded="false" aria-controls="debugGrid" title="Test levels"><svg viewBox="0 0 24 24"><path d="M8 3h8m-6 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/><circle cx="11" cy="17" r=".65"/></svg></button>
 </aside>
-<script src="three.js"></script><script src="physics.js"></script><script src="mist.js"></script><script src="pilot.js"></script><script src="audio.js"></script><script src="game.js"></script><script src="yard.js"></script><script src="lake.js"></script><script src="meadow.js"></script><script src="railway.js"></script><script src="opening.js"></script><script src="display.js"></script></html>
+<script src="three.js"></script><script src="physics.js"></script><script src="mist.js"></script><script src="pilot.js"></script><script src="bookends.js"></script><script src="audio.js"></script><script src="game.js"></script><script src="yard.js"></script><script src="lake.js"></script><script src="meadow.js"></script><script src="railway.js"></script><script src="clouds.js"></script><script src="airfield.js"></script><script src="opening.js"></script><script src="display.js"></script></html>

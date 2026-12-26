@@ -82,7 +82,7 @@ const SkyAudio=(()=>{
   }
  }
  function unlock(){
-  if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
+  if(ctx){if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});return}
   const AC=window.AudioContext||window.webkitAudioContext
   if(!AC)return
   try{
@@ -97,11 +97,79 @@ const SkyAudio=(()=>{
   }catch(e){ctx=null;master=null;return}
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
  }
- function tick(dt,stage,menu=false){
+ // Keep the original recording untouched. Preload the second mix above the clouds.
+ let arrangement='',recording=null,pending=null
+ // A Thread of Sky: 32 bars at 75 BPM, followed by six seconds of decay.
+ const menuLoop=32*4*60/75
+ function softenMenu(buffer){
+  const rate=buffer.sampleRate,end=Math.round(rate*menuLoop)
+  if(buffer.length<=end)return buffer
+  // Slow gain rides for the original A Thread of Sky recording.
+  const rides=[[0,0],[3,0],[8,-2],[22,-2],[32,-2],[41,-3.7],[47,-3],[53,-1.5],[60,-2],[71,-1],[75,-1],[80,-3.7],[94,-4],[97,-4],[101,0],[menuLoop,0]]
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+   const a=buffer.getChannelData(ch)
+   for(let k=1;k<rides.length;k++){
+    const [t0,d0]=rides[k-1],[t1,d1]=rides[k]
+    const start=Math.round(t0*rate),stop=Math.round(t1*rate)
+    const lo=10**(d0/20),delta=10**(d1/20)-lo
+    for(let i=start;i<stop;i++){
+     const u=(i-start)/(stop-start)
+     a[i]*=lo+delta*u*u*(3-2*u)
+    }
+   }
+   // Carry the reverb across the bar boundary instead of looping the silent tail.
+   for(let i=0;i<Math.min(end,a.length-end);i++)a[i]+=a[end+i]
+  }
+  return buffer
+ }
+ function loadTrack(key){
+  if(pending?.key===key)return pending.data
+  const encoded=atob(BookendMusic[key])
+  const bytes=new Uint8Array(encoded.length)
+  for(let i=0;i<bytes.length;i++)bytes[i]=encoded.charCodeAt(i)
+  const decoded=ctx.decodeAudioData(bytes.buffer)
+  const data=key==='opening'?decoded.then(softenMenu):decoded
+  pending={key,data}
+  return data
+ }
+ function setMusic(key){
+  if(arrangement===key)return
+  arrangement=key
+  const t=ctx.currentTime
+  if(recording){
+   const {source,gain}=recording
+   gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,.018)
+   source.stop(t+.095)
+   recording=null
+  }
+  if(!key)return
+  const request=loadTrack(key)
+  request.then(buffer=>{
+   if(arrangement!==key||request!==pending?.data||recording)return
+   const source=ctx.createBufferSource(),gain=ctx.createGain()
+   source.buffer=buffer;source.loop=true
+   if(key==='opening'&&buffer.duration>menuLoop)source.loopEnd=menuLoop
+   source.connect(gain);gain.connect(song)
+   gain.gain.value=0
+   gain.gain.setTargetAtTime(key==='opening'?.225:.31,ctx.currentTime,key==='opening'?.22:.095)
+   source.onended=()=>{source.disconnect();gain.disconnect()}
+   source.start();recording={source,gain}
+  }).catch(err=>console.warn('Audio decode failed',err))
+ }
+ function tick(dt,stage,menu=false,ending=false){
   if(!ctx||ctx.state!=='running')return
-  const g=stage>=6?2:stage>=3?1:0
+  const palette=Math.min(3,Math.floor(stage/3))
+  const key=menu?'opening':ending?'ending':''
+  setMusic(key)
+  if(!key&&!muted){
+    if(stage===9&&pending?.key!=='ending')loadTrack('ending').catch(err=>console.warn(err))
+    if(stage!==9&&pending)pending=null
+  }
+  const g=palette===3?1:palette
   if(menu!==menuOn){
    menuOn=menu
+   song.gain.cancelScheduledValues(ctx.currentTime)
+   song.gain.setTargetAtTime(menu?.95:.8,ctx.currentTime,.55)
    amb.gain.setTargetAtTime(menu?.5:.9,ctx.currentTime,.2)
   }
   if(g!==group){
@@ -124,7 +192,7 @@ const SkyAudio=(()=>{
    if(accentTimer[g]<=0){
     accentTimer[g]=g===0?5+Math.random()*7:4+Math.random()*7
     if(g===0)waterLap()
-    else birdCall()
+    else if(palette===1)birdCall()
    }
   }
  }
@@ -133,7 +201,7 @@ const SkyAudio=(()=>{
   const now=ctx.currentTime
   if(now-lastSlide<.032)return
   lastSlide=now
-  const s=Math.min(1,Math.max(.18,intensity)),g=stage>=6?2:stage>=3?1:0
+  const s=Math.min(1,Math.max(.18,intensity)),g=stage>=9?1:stage>=6?2:stage>=3?1:0
   if(kind==='shift'){
    if(now-lastCloth<.065)return
    lastCloth=now
@@ -157,14 +225,18 @@ const SkyAudio=(()=>{
   const now=ctx.currentTime
   if(now-lastHit<.11)return
   lastHit=now
-  const g=stage>=6?2:stage>=3?1:0
+  const g=stage>=9?1:stage>=6?2:stage>=3?1:0
   if(g===0){tone(175,{type:'triangle',vol:.08,dur:.14,to:90});noise({type:'bandpass',freq:520,q:1,vol:.09,dur:.1})}
   else if(g===1){tone(135,{type:'sine',vol:.08,dur:.17,to:70});noise({kind:'brown',type:'lowpass',freq:420,q:.6,vol:.08,dur:.12})}
   else {tone(860,{type:'triangle',vol:.07,dur:.22,to:540});tone(1275,{type:'square',vol:.02,dur:.16});noise({type:'bandpass',freq:3000,q:2,vol:.09,dur:.12})}
  }
  function fall(stage){
   if(!ready())return
-  const g=stage>=6?2:stage>=3?1:0
+  if(stage===9){
+   noise({kind:'white',type:'bandpass',freq:380,toFreq:1400,q:.56,vol:.047,dur:2.08,attack:1.12})
+   return
+  }
+  const g=stage>=9?1:stage>=6?2:stage>=3?1:0
   noise({kind:'white',type:'bandpass',freq:g===2?900:700,toFreq:g===2?260:180,q:.7,vol:.055,dur:.62,attack:.09})
   if(g===0){
    noise({kind:'white',type:'lowpass',freq:1800,toFreq:600,q:.5,vol:.12,dur:.45,delay:.48,attack:.02})
@@ -180,44 +252,33 @@ const SkyAudio=(()=>{
    tone(85,{type:'sine',vol:.04,dur:.4,to:45,delay:.48})
   }
  }
- function chantVoice(freq,delay,dur,vol,formants,detune=0){
+ function crossing(stage){
   if(!ready())return
-  const t=ctx.currentTime+delay,freq0=freq*(1+detune)
-  const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(freq0,t)
-  o.frequency.exponentialRampToValueAtTime(freq0*.94,t+dur)
-  const vib=ctx.createOscillator(),vg=ctx.createGain()
-  vib.frequency.value=4.4+Math.random()*1.2;vg.gain.value=freq0*.008
-  vib.connect(vg);vg.connect(o.frequency);vib.start(t);vib.stop(t+dur+.1)
-  const env=ctx.createGain()
-  env.gain.setValueAtTime(.0001,t)
-  env.gain.exponentialRampToValueAtTime(vol,t+dur*.3)
-  env.gain.setValueAtTime(vol,t+dur*.64)
-  env.gain.exponentialRampToValueAtTime(.0001,t+dur)
-  env.connect(song)
-  for(const [f,q,amp] of formants){
-   const fNode=ctx.createBiquadFilter();fNode.type='bandpass';fNode.frequency.value=f;fNode.Q.value=q
-   const g=ctx.createGain();g.gain.value=amp;o.connect(fNode);fNode.connect(g);g.connect(env)
+  // The carrier unlatches, turns, then settles on the next pair of rails.
+  const [body,ring,air]=[[340,1320,940],[164,536,560],[410,1840,2050]][Math.floor(stage/3)]
+  for(const [delay,gain] of [[0,1],[.095,.43],[2.04,.78]]){
+   noise({kind:'brown',type:'bandpass',freq:body*2,q:1.7,vol:.089*gain,dur:.17,delay,attack:.004})
+   tone(body,{vol:.046*gain,dur:.24,to:body*.68,attack:.005,delay})
+   tone(ring,{vol:.014*gain,dur:stage<3?.68:stage<6?.19:.94,attack:.005,delay})
   }
-  o.start(t);o.stop(t+dur+.05)
-  o.onended=()=>{o.disconnect();env.disconnect();vib.disconnect()}
+  noise({kind:'white',type:'bandpass',freq:air*.5,toFreq:air*1.52,q:1.15,vol:.038,dur:1.92,attack:.79,delay:.12})
  }
  function doorPass(){
   if(!ready())return
-  // Door opens: low rolling air and an eerie hollow fifth.
-  noise({kind:'brown',type:'bandpass',freq:190,toFreq:105,q:1.1,vol:.082,dur:1.12,delay:.18,attack:.3})
-  tone(84,{type:'triangle',vol:.036,dur:1.05,to:52,delay:.22,attack:.25,cut:420})
-  noise({kind:'white',type:'bandpass',freq:900,toFreq:1500,q:2,vol:.016,dur:1.02,delay:.26,attack:.32})
-  tone(130.8,{type:'sine',vol:.016,dur:1.5,delay:.38,attack:.32,cut:600})
-  tone(196,{type:'sine',vol:.008,dur:1.2,delay:.46,attack:.28,cut:700})
-  // Hollow, wordless low choir in C minor.
-  chantVoice(65.41,.42,2.65,.18,[[350,8,.95],[740,10,.58],[2480,11,.18]],-.004)
-  chantVoice(65.41,.42,2.65,.15,[[350,8,.95],[740,10,.58],[2480,11,.18]],.004)
-  chantVoice(77.78,.61,2.45,.13,[[430,9,.9],[900,10,.52],[2600,11,.16]],-.003)
-  chantVoice(98,.83,2.15,.09,[[500,9,.85],[1080,10,.5],[2700,11,.14]],.003)
+  const t=ctx.currentTime
+  song.gain.cancelScheduledValues(t)
+  song.gain.setTargetAtTime(arrangement==='ending'?.72:.28,t,.24)
+  song.gain.setTargetAtTime(.8,t+2.18,.68)
+  // Let the last notes of the score open into a D major sixth.
+  noise({kind:'white',type:'bandpass',freq:540,toFreq:1350,q:.8,vol:.029,dur:2.36,delay:.1,attack:.66})
+  if(arrangement!=='ending')for(const [note,delay,vol] of [[50,.12,.039],[57,.27,.032],[62,.44,.037],[66,.57,.024],[71,.88,.019],[74,1.16,.015]]){
+   tone(midi(note),{vol,dur:2.6,delay,attack:.19})
+   tone(midi(note+12),{vol:vol*.23,dur:1.8,delay:delay+.09,attack:.06})
+  }
   // Door closes with a soft low thud.
   noise({kind:'white',type:'lowpass',freq:1400,toFreq:220,q:.5,vol:.045,dur:.4,delay:1.52,attack:.04})
   noise({kind:'brown',type:'lowpass',freq:170,q:.7,vol:.07,dur:.4,delay:1.57,attack:.025})
-  tone(72,{type:'sine',vol:.05,dur:.5,to:38,delay:1.54,attack:.025})
+  tone(73.42,{type:'sine',vol:.024,dur:.5,to:55,delay:1.54,attack:.025})
  }
  function click(){
   if(!ready())return
@@ -229,12 +290,23 @@ const SkyAudio=(()=>{
   if(now-lastSlide<.032)return
   lastSlide=now
   const s=Math.min(1,Math.max(.2,intensity))
-  noise({kind:'white',type:'bandpass',freq:650,q:1.5,vol:.027*s,dur:.06,attack:.01})
+  noise({kind:'white',type:'bandpass',freq:650,q:1.5,vol:.052*s,dur:.06,attack:.01})
  }
- function menuSelect(){
-  if(!ready())return
-  tone(520,{type:'sine',vol:.028,dur:.12,attack:.015})
-  tone(740,{type:'sine',vol:.022,dur:.16,delay:.055,attack:.015})
+ function menuGrip(){
+  if(!ctx||muted)return
+  if(ctx.state==='suspended'){ctx.resume().then(()=>{if(ready())menuGrip()});return}
+  noise({freq:1350,q:1.3,vol:.09,dur:.065,attack:.003})
+  tone(325,{type:'triangle',to:185,vol:.093,dur:.13,attack:.004})
+ }
+ function menuStep(){
+  tone(735,{vol:.062,to:620,dur:.095,attack:.003})
+  noise({freq:1980,vol:.043,dur:.043,attack:.002})
+ }
+ function menuSelect(locked=false){
+  noise({freq:860,q:1.2,vol:.12,dur:.105,attack:.003})
+  tone(230,{type:'triangle',vol:.085,to:138,dur:.16,attack:.004})
+  tone(locked?185:587,{vol:.071,dur:.24,delay:.024,attack:.006})
+  if(!locked)tone(880,{vol:.044,dur:.32,delay:.073,attack:.008})
  }
  function toggleMute(){
   muted=!muted
@@ -242,6 +314,11 @@ const SkyAudio=(()=>{
   if(ctx&&master)master.gain.setTargetAtTime(muted?0:.9,ctx.currentTime,.03)
   return muted
  }
- for(const ev of ['pointerdown','keydown','touchstart'])window.addEventListener(ev,unlock,{capture:true,passive:true})
- return {unlock,tick,slide,hit,fall,doorPass,click,menuSlide,menuSelect,toggleMute,muted:()=>muted}
+ function startMenu(){
+  if(muted)return
+  unlock()
+  if(ctx)loadTrack('opening').catch(err=>console.warn('Menu preload failed',err))
+ }
+ for(const ev of ['pointerdown','pointerup','keydown','touchstart','touchend','click'])window.addEventListener(ev,unlock,{capture:true,passive:true})
+ return {startMenu,unlock,tick,slide,hit,fall,crossing,doorPass,click,menuGrip,menuStep,menuSlide,menuSelect,toggleMute,muted:()=>muted}
 })()

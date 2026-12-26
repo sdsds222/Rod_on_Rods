@@ -81,9 +81,63 @@ function eyelids(g,id,k,cut,amount){
  }
  g.restore()
 }
+// Eight contact, passing and lift poses. The reflected view uses the front of the same outfit.
+const stairFrames=[
+ [0,0,0,0], [.55,.4,.4,.4], [1.6,.9,1,.85], [2.4,.5,.65,1],
+ [1.2,0,0,.45], [.4,0,-.45,0], [0,0,-.65,-.4], [0,0,-.3,-.25]
+]
+function stairPilot(g,cx,cy,k,front,yaw){
+ const sy=front?0:36
+ const speed=clamp(motion.v*1.6,0,1)
+ const stride=Math.floor((p.z-map.finish)*16/7.2+1600)%16
+ const phase=front?(stride+8)%16:stride
+ const frame=stairFrames[phase%8],side=phase<8?-1:1
+ const [lift,bob,swing,knee]=frame.map(v=>v*speed)
+ g.save()
+ g.translate(cx+side*swing*.52*k,cy)
+ g.scale(k,k)
+ g.imageSmoothingEnabled=false
+ const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+ for(const leg of [-side,side]){
+   const moving=leg===side
+   const x=leg*2.16-2.28+(moving?knee*leg*.43:0)
+   const foot=moving?-lift:0
+   rect('#161524',x,-8-bob,4.56,8+foot+bob)
+   rect('#343142',x+.56,-7.6-bob,3.4,5+foot+bob)
+   rect('#50485a',x+.64,-6.15-bob,2.5,1.15)
+   rect('#191722',x-.13,foot-3.15,4.82,3.15)
+   rect('#413949',x+.44,foot-2.72,3.7,1.68)
+   rect(moving?'#756374':'#5d5264',x+.45,foot-2.65,2.65,.52)
+ }
+ g.translate(-18,-35-bob)
+ // Overlap sleeves and waist below the hair so no transparent seams open up.
+ rect('#211e2d',13.25,21,9.5,8.7)
+ rect('#343143',14,22,8,6.9)
+ paint(g,13.5,sy+21,9,front?5.6:8.3,13.5,21,9,front?5.6:8.3)
+ for(const arm of [-1,1]){
+   g.save()
+   const shoulder=18+arm*3.7
+   g.translate(shoulder,22.2)
+   g.rotate(arm*.055+side*swing*.15)
+   g.translate(-shoulder,-22.2-arm*side*swing*.78)
+   const x=arm<0?9:20.6
+   paint(g,x,sy+22,6.4,7.9,x,22,6.4,7.9)
+   g.restore()
+ }
+ if(front)scarf(1,18,21,speed,g,yaw)
+ paint(g,0,sy,36,22.9,0,0,36,22.9)
+ if(!front)scarf(1,18,21,speed,g,yaw)
+ else{
+   const t=now%3.72
+   g.translate(18,21)
+   if(t<.16)eyelids(g,0,1,21,min(1,t/.05,(.16-t)/.08))
+ }
+ g.restore()
+}
 function drawPilot(cx,cy,k,angle,action,ctx=hud.getContext("2d"),yaw=az){
  const g=ctx
  if(!atlas.naturalWidth)return
+ if(action==='stairs')return stairPilot(g,cx,cy,k,ctx===figureInk,yaw)
  const high=el>1.01
  const i=(Math.round(-angle*4/PI)%8+8)%8,sx=i%4*36,sy=((i>>2)+(high?2:0))*36
  const back=i>=3&&i<=5

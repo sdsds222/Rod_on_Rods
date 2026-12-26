@@ -6,14 +6,22 @@ function showDebug(open){
  debugToggle.setAttribute('aria-expanded',String(open))
  for(const key of debugGrid.querySelectorAll('button'))key.setAttribute('aria-current',String(mode!=='menu'&&stage===+key.value))
 }
+$('noFall').onchange=e=>{
+ debugNoFall=e.target.checked
+ SkyAudio.click()
+ if(!debugNoFall&&mode==='play'){
+   status=check(p,map)
+   if(status.fail)loseSupport()
+ }
+}
 debugToggle.onclick=()=>showDebug(debugGrid.hidden)
-for(let i=0;i<8;i++){
+for(let i=0;i<levelCount;i++){
  const place=places[Math.floor(i/3)]
  if(i%3===0){
    const row=document.createElement('span');row.textContent=place;debugGrid.append(row)
  }
  const key=document.createElement('button')
- key.value=i;key.dataset.num='0'+(i+1)
+ key.value=i;key.dataset.num=numberOf(i)
  key.setAttribute('aria-label',place+' '+key.dataset.num)
  key.onclick=()=>{
    testing=true;document.body.classList.add('testing')
@@ -27,9 +35,16 @@ document.addEventListener('pointerdown',e=>{if(!debugGrid.hidden&&!$('debug').co
 let record={cleared:0,current:null,falls:0},persistent=true
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
- if(s&&Number.isInteger(s.cleared)&&s.cleared>=0&&s.cleared<=9){
-   record.cleared=min(8,s.cleared)
-   if(Number.isInteger(s.current)&&s.current>=0&&s.current<=min(7,record.cleared)){
+ // Old saves used three cloud levels. Keep completed runs and resume
+ // unfinished cloud runs at the new finale.
+ if(s&&[9,10,11,12].includes(s.cleared)&&!s.singleSky){
+   s.cleared=s.cleared===12?10:9
+   if(Number.isInteger(s.current)&&s.current>=9)s.current=9
+ }
+ if(s&&Number.isInteger(s.cleared)&&s.cleared>=0&&s.cleared<=levelCount){
+   record.cleared=s.cleared
+   if(s.cleared===8&&s.current===null)record.current=8
+   if(Number.isInteger(s.current)&&s.current>=0&&s.current<=min(levelCount-1,record.cleared)){
      record.current=s.current;record.falls=Number.isSafeInteger(s.falls)?max(0,s.falls):0
    }
  }
@@ -40,26 +55,26 @@ function saveRun(current){
  if(replay&&record.current!==null&&current!==null&&current<=record.current)return
  replay=false
  record.current=current;record.falls=falls
- try{localStorage.setItem(saveKey,JSON.stringify(record))}catch{persistent=false}
+ try{localStorage.setItem(saveKey,JSON.stringify({...record,singleSky:true}))}catch{persistent=false}
 }
 function completeLevel(){
  if(testing)return
  record.cleared=max(record.cleared,stage+1)
- saveRun(stage<7?stage+1:null)
+ saveRun(stage<levelCount-1?stage+1:null)
 }
 const mainStops=()=>[tr('main')[0],tr('main')[1],tr('main')[2],tr('language'),tr('main')[3]]
 let stop,barY,menuPage
 function stations(){
- if(menuPage==='levels')return [...Array.from({length:8},(_,i)=>places[Math.floor(i/3)]+' · 0'+(i+1)),tr('back')]
+ if(menuPage==='levels')return [...Array.from({length:levelCount},(_,i)=>places[Math.floor(i/3)]+ ' · '+numberOf(i)),tr('back')]
  if(menuPage==='language')return ['English','中文',tr('back')]
  return menuPage==='main'?mainStops():[tr('back')]
 }
 function locked(i){
- return menuPage==='main'?i===0&&record.current===null:menuPage==='levels'&&i<8&&i>=record.cleared
+ return menuPage==='main'?i===0&&record.current===null:menuPage==='levels'&&i<levelCount&&i>=record.cleared
 }
 function stationY(i){
  if(menuPage==='about')return .798
- const levels=menuPage==='levels',langs=menuPage==='language',t=i/(levels?8:langs?2:4)
+ const levels=menuPage==='levels',langs=menuPage==='language',t=i/(levels?levelCount:langs?2:4)
  // Keep the far rows readable even with ten stops on screen.
  return levels?.213+.645*t/(1.23-.23*t):.378+.423*t/(1.43-.43*t)
 }
@@ -81,9 +96,9 @@ function begin(n,resume=false,fromList=false){
  saveRun(n);init(n)
 }
 function choose(){
- SkyAudio.menuSelect()
+ SkyAudio.menuSelect(locked(stop))
  if(locked(stop)){selectStop(stop);return}
- if(menuPage==='levels')return stop===8?menuPageTo('main',2):begin(stop,false,true)
+ if(menuPage==='levels')return stop===levelCount?menuPageTo('main',2):begin(stop,false,true)
  if(menuPage==='about')return menuPageTo('main',4)
  if(menuPage==='language'){
   if(stop<2)setLanguage(stop===0?'en':'zh')
@@ -92,7 +107,7 @@ function choose(){
  }
  if(stop===0)begin(record.current,true)
  else if(stop===1)begin(0)
- else if(stop===2)menuPageTo('levels',record.cleared?record.cleared-1:8)
+ else if(stop===2)menuPageTo('levels',record.cleared?record.cleared-1:levelCount)
  else if(stop===3)menuPageTo('language',lang==='en'?0:1)
  else menuPageTo('about')
 }
@@ -101,30 +116,33 @@ function menuKey(e){
  if(['Enter','Space'].includes(e.code)){e.preventDefault();choose();return}
  if(e.code==='ArrowDown'||e.code==='ArrowUp'){
    const n=stations().length
+   SkyAudio.menuStep()
    selectStop((stop+(e.code==='ArrowUp'?-1:1)+n)%n)
  }
 }
 function menuScale(){return min(B/800,W/890)}
 function menuDown(e){
  if(e.button!==0||abs(e.clientX-W*.416)>224*menuScale()*railScale(barY)||abs(e.clientY-B*barY)>max(28,65*menuScale()*railScale(barY)))return
+ SkyAudio.menuGrip()
  drag={offset:e.clientY-B*barY};hud.setPointerCapture(e.pointerId);hud.style.cursor='grabbing'
 }
 function menuMove(e){
  if(!drag)return
  const n=stations().length
- const prev=barY
+ const prev=barY,previous=stop
  barY=clamp((e.clientY-drag.offset)/B,stationY(0),stationY(n-1))
  const moved=Math.abs(barY-prev)*B
  if(moved>.05)SkyAudio.menuSlide(Math.min(1,moved/28+.2))
  stop=0
  while(stop+1<n&&barY>(stationY(stop)+stationY(stop+1))/2)stop++
+ if(previous!==stop)SkyAudio.menuStep()
 }
 function menuUp(e){
  if(!drag)return
  menuMove(e);drag=null;choose()
 }
 function paintMenu(){
- camera.position.set(0,3.1,13);camera.up.set(0,1,0);camera.lookAt(0,.6,-5)
+ camera.position.set(0,lakeY+13,13);camera.up.set(0,1,0);camera.lookAt(0,lakeY,0)
  camera.aspect=W/B;camera.fov=46;camera.updateProjectionMatrix();camera.updateMatrixWorld()
  dome.position.copy(camera.position);clock.value=now;lake.position.z=0;water.material.uniforms.originZ.value=0
  renderer.autoClear=false;renderer.clear();renderer.render(lake,camera)
@@ -173,9 +191,9 @@ function paintMenu(){
    const y=stationY(j),c=locked(j)?'#adc7d5':stop===j?'#ffdc6f':'#fff'
    for(const k of [-1,1])disc(mid+k*span(y),y*B,6*s*railScale(y),'#fff','#fff',1)
    const size=s*railScale(y),textScale=s*(.32+.68*railScale(y))
-   if(levels)label(locked(j)?'×':'0'+(j+1),mid+247*size,y*B,max(10,textScale*18),c)
+   if(levels&&j<levelCount)label(locked(j)?'×':'◆',mid+247*size,y*B,max(10,textScale*18),c)
    else if(locked(j))label('×',mid+247*size,y*B,max(10,textScale*18),c)
-   label(name,mid+275*size,y*B,max(12,(levels?22:28)*textScale),c,'left')
+   label(name,mid+275*size,y*B,max(12,(levels?19:28)*textScale),c,'left')
  })
  const y=barY*B
  g.save();g.translate(mid,y);g.scale(railScale(barY),railScale(barY));g.translate(-mid,-y)
@@ -188,7 +206,7 @@ function paintMenu(){
    }
    disc(mid+k*201*s,y,s*13,'#ff3944',navy,3*s);disc(mid+k*201*s,y,s*5,'#fff',navy,s*1.5)
  }
- drawPilot(mid,y,(levels?2.1:3.28)*s,0,'idle',g,0)
+ drawPilot(mid,y,(levels?1.58:3.28)*s,0,'idle',g,0)
  g.restore()
  label(tr('dragHint'),W/2,.948*B,max(13,18*s))
 }

@@ -77,14 +77,16 @@ function drawLake(viewYaw=az){
   // Rebase the world only when the whole playable deck changes origin.
   lake.position.z=lakeOffset;water.material.uniforms.originZ.value=lakeOffset
   surfaceDepth.position.y=meadow()?riverY:lakeY
-  if(railway())updateStation();else if(meadow())updateField()
+  surfaceDepth.visible=!cloudWorld()
+  if(railway())updateStation();else if(meadow()&&!cloudWorld())updateField()
   reflectDoor(viewYaw)
   paintWorld(camera)
 }
 function paintWorld(cam){
+  renderer.autoClear=false
+  if(cloudWorld()){paintCloudWorld(cam);return}
   const skyMesh=railway()?railSky:meadow()?fieldSky:dome
   skyMesh.position.copy(cam.position);skyMesh.position.z-=lakeOffset
-  renderer.autoClear=false
   renderer.clear();renderer.render(railway()?station:meadow()?field:lake,cam)
   renderer.render(scene,cam)
 }

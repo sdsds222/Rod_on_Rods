@@ -30,19 +30,21 @@ function beam(r,i,parent=rails,level=stage){
    const hub=pipe(x,y,z,.07,r,iron);hub.rotation.y=PI/2
    const cap=pipe(x,y,z,.09,r*.61,rust);cap.rotation.y=PI/2
  }
- if(type===-1){
+ if(level>=9){
+   body.position.y=0;skySpar(body,L,r)
+ }else if(type===-1){
    const c=r.type==='start'?'#276da1':'#00ac84'
    plank(L/2,-.085,0,L,.19,.27,c)
    for(const x of [.11,L-.11])plank(x,-.07,0,.19,.183,.294,ivory)
    for(let j=1;j<9;j++)plank(L*j/9,-.11,.139,.08,.05,.016,iron)
-   if(level>=6)pipe(L/2,.064,0,L,.026,'#f2eee1')
+
  }else if(type===15){
    const steel=r.type==='tram'?'#ffba28':'#b3cadb'
    if(r.type==='track'){
      // One dark I-beam carries a slim white rod that marks the playable line.
      plank(L/2,-.10,0,L,.08,.44,'#273640')
      plank(L/2,-.01,0,L,.09,.14,'#53636b')
-     pipe(L/2,.064,0,L,.026,'#f2eee1')
+
    }else if(r.type==='sign'){
      // A low enamel warning roundel sits flush with the beam. The bearing line stays visible.
      plank(L/2,-.20,0,L,.08,.44,'#273640')
@@ -51,7 +53,7 @@ function beam(r,i,parent=rails,level=stage){
      mesh(body,new T.CylinderGeometry(.49,.49,.075,32),'#273640',L*.77,-.04,0,true)
      mesh(body,new T.CylinderGeometry(.43,.43,.045,32),'#b94b3b',L*.77,.021,0,true)
      mesh(body,new T.CylinderGeometry(.32,.32,.025,32),'#eee5cf',L*.77,.056,0,true)
-     pipe(L/2,.064,0,L,.026,'#f2eee1')
+
    }else if(r.type==='triangleSign'){
      plank(L/2,-.20,0,L,.08,.44,'#273640')
      plank(L/2,-.11,0,L,.09,.14,'#53636b')
@@ -59,12 +61,12 @@ function beam(r,i,parent=rails,level=stage){
      mesh(body,new T.CylinderGeometry(.49,.49,.075,3),'#273640',L*.74,-.04,0,true)
      mesh(body,new T.CylinderGeometry(.43,.43,.045,3),'#b94b3b',L*.74,.021,0,true)
      mesh(body,new T.CylinderGeometry(.31,.31,.025,3),'#eee5cf',L*.74,.056,0,true)
-     pipe(L/2,.064,0,L,.026,'#f2eee1')
+
    }else{
      plank(L/2,-.20,0,L,.08,.44,iron)
      plank(L/2,-.11,0,L,.09,.14,steel)
      plank(L/2,-.29,0,L,.08,.14,steel)
-     pipe(L/2,.064,0,L,.026,'#f2eee1')
+
    }
  }else if(type>=10){
    const red='#ae4128',oak='#ad6831',straw='#ecbd52'
@@ -175,7 +177,7 @@ function beam(r,i,parent=rails,level=stage){
    tube(body,L-.17,-.41,0,.21,.29,paint,.08,true)
    plank(L-.17,-.54,0,.27,.1,.22,'#ffbc40')
  }
- if(level>=6&&!['start','end','track','sign','triangleSign'].includes(r.type))pipe(L/2,.064,0,L,.026,'#f2eee1')
+
  // Salvaged fittings hang below the playable edge.
  if(type===0||type===3){
    const x=L*.6
@@ -223,7 +225,9 @@ function beam(r,i,parent=rails,level=stage){
   const wake=new T.Mesh(wakeGeo,level>=3?grassShadow:wakeMat)
   wake.rotation.x=-PI/2;wake.position.set(L/2,lakeY+.003,0)
   wake.scale.set(L+.66,1.04,1);wake.renderOrder=-1;a.add(wake);a.userData.wake=wake;a.userData.rail=r
-  if(level>=6){
+  if(level>=9){
+    wake.visible=false
+  }else if(level>=6){
     if(type===15)body.position.y=0
     wake.position.y=riverY+.024
     if(r.type!=='tram'){
@@ -241,7 +245,7 @@ function beam(r,i,parent=rails,level=stage){
     }
     for(const y of [-.35,-1.6,-4.8,-7.9])plank(post,y,0,.24,.14,.25,'#283c44')
   }
-  if(r.type!=='track'){
+  {
     // A single edge with an integrated dark border replaces two stacked boxes.
     const edge=new T.Mesh(markGeo,markMaterial)
     edge.rotation.x=-PI/2;edge.scale.set(L,.086,1);edge.position.set(L/2,railY,0)
@@ -279,7 +283,7 @@ const markMaterial=new T.ShaderMaterial({
 })
 const nextDeck=new T.Group()
 scene.add(nextDeck)
-const stride=D+3.3
+let stride=D+3.3
 const machinery=new T.Group(),upcoming=new T.Group()
 scene.add(machinery,upcoming)
 // Reuse the wound hemp and the two ends on every pasture post.
@@ -330,89 +334,65 @@ function railwayObstacle(o,post){
 }
 function railwayProps(layout,parent){
  if(!layout.railway)return
- const rnd=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return (v-Math.floor(v))*PI*2}
- let phi=0
- const at=(x,z,g,y=0,bounds=null)=>{
-  const ang=rnd(x,z),du=Math.cos(ang-phi),dv=Math.sin(ang-phi)
-  const dp=.115/Math.max(Math.abs(du),Math.abs(dv))
-  g.rotation.set((rnd(x+1.1,z+2.2)-PI)*.6,ang+PI/2+(rnd(x+7.2,z-1.4)-PI)*1.4,(rnd(x-3.1,z+4.2)-PI)*.6)
-  g.updateMatrix()
-  const e=g.matrix.elements,w=[Math.cos(ang),0,-Math.sin(ang)]
-  const d=[w[0]*e[0]+w[2]*e[2],w[0]*e[4]+w[2]*e[6],w[0]*e[8]+w[2]*e[10]]
-  let low=0
-  if(bounds)for(let i=0;i<3;i++)low+=(d[i]>0?d[i]*bounds[i*2]:d[i]*bounds[i*2+1])
-  const R=dp-low
-  g.position.set(x+Math.cos(ang)*R,y,-(z+Math.sin(ang)*R))
-  parent.add(g);return g
+ // Maintenance sidings attach to the channel wall, below the contact plane.
+ function siding(k,z,kind){
+   const bay=new T.Group()
+   parent.add(bay);bay.position.set(k*5.68,-1.2,-z)
+   const part=(...a)=>box(bay,...a)
+   part(0,-.14,0,2.76,.23,2.4,'#253440')
+   for(let j=0;j<9;j++)part(0,-.035,-1.04+j*.26,2.7,.09,.239,j%3?'#875333':'#a97045')
+   for(const s of [-1,1]){
+     part(s*.99,-3.63,0,.18,7.12,.23,'#283843')
+     part(0,-.42,s*.98,3,.18,.14,'#465363')
+     part(s*.56,-1.15,0,.155,1.92,.17,'#455361').rotation.z=s*.55
+     part(k*1.22,.44,s*.99,.065,.89,.065,'#d9a238')
+   }
+   part(k*1.22,.88,0,.07,.07,2.04,'#ffc34b')
+   for(let i=0;i<8;i++)part(-1.37*k,-.115,i*.3-1.05,.035,.14,.154,'#ffbf38')
+   const crate=(x,z,h,rot)=>{
+     const o=new T.Group();bay.add(o);o.position.set(k*x,h,z);o.rotation.y=rot
+     box(o,0,.36,0,.8,.69,.68,'#b6773c')
+     for(const side of [-1,1]){
+       for(const u of [-1,1])box(o,.333*side,.36,.35*u,.085,.69,.045,'#eed097')
+       box(o,0,.36,.353*side,.07,.86,.055,'#dfa663').rotation.z=.77
+       box(o,.24*side,.718,0,.064,.025,.68,'#47382e')
+     }
+   }
+   if(kind===0){
+     crate(.59,-.5,0,.04);crate(.61,-.5,.74,-.09);crate(-.27,.29,0,-.16)
+   }else if(kind===1){
+     tube(bay,0,.5,-.36,.82,.39,'#20313c')
+     for(let j=0;j<8;j++)tube(bay,-.32+j*.09,.5,-.36,.06,.405,'#485665')
+     for(const s of [-1,1]){
+       tube(bay,s*.41,.5,-.36,.09,.51,'#bd7940')
+       tube(bay,s*.475,.5,-.36,.06,.155,'#443631')
+     }
+     for(let j=0;j<3;j++)part(0,.082+j*.166,.63,1.85,.15,.37,j%2?'#643a29':'#935733').rotation.y=.04*j
+   }else{
+     crate(.5,.36,0,.11)
+     for(const x of [-.48,.13]){
+       tube(bay,x,.39,-.56,.74,.288,'#ab412a',.288,true)
+       for(const h of [.12,.4,.68])tube(bay,x,h,-.56,.058,.298,h===.4?'#f4bd5a':'#354654',.298,true)
+     }
+   }
+   const x=-.94*k
+   part(x,.86,-.97,.072,1.74,.075,'#243445')
+   part(x,1.78,-.97,.26,.34,.26,'#ffcc63',true)
+   for(const h of [1.58,1.99])part(x,h,-.97,.325,.074,.315,'#263540')
+   const u=-.84*k
+   part(u,.34,.94,.061,.77,.08,'#393f48')
+   part(u,.68,.94,.59,.59,.09,'#252734').rotation.z=PI/4
+   part(u,.68,.994,.51,.51,.034,'#ffbc35').rotation.z=PI/4
+   for(const s of [-1,1])part(u,.68+.073*s,1.025,.28,.066,.035,'#1e2833').rotation.z=k*s*.56
  }
- const sign=(x,z,col,rot=0,y=0)=>{
-  const g=at(x,z,new T.Group(),y,[-.39,.39,-1.03,.31,-.17,.17])
-  tube(g,0,-.50,0,1.0,.055,'#3a4756',.055,true)
-  box(g,0,.10,0,.78,.42,.06,'#223140')
-  box(g,0,.10,.045,.64,.32,.035,col,true)
-  box(g,-.10,.10,.07,.38,.075,.015,'#fff6d8',true)
-  box(g,.15,.10,.07,.2,.075,.015,'#fff6d8',true)
- }
- const wheel=(x,z,rot=0,y=0)=>{
-  const g=at(x,z,new T.Group(),y,[-.46,.46,-.28,.31,-.29,.29])
-  for(const k of [-1,1]){
-   const w=mesh(g,new T.TorusGeometry(.235,.055,8,18),'#7d9197',k*.25,.015,0,true)
-   w.rotation.y=PI/2
-   tube(g,k*.25,.015,0,.09,.095,'#3d4c56',.095,true).rotation.x=PI/2
-  }
-  tube(g,0,.015,0,.71,.035,'#2b3740')
-  box(g,0,-.05,.18,.5,.27,.06,'#5d452e')
-  box(g,0,-.05,-.18,.5,.27,.06,'#5d452e')
- }
- const crate=(x,z,s=1,rot=0,y=0)=>{
-  const g=at(x,z,new T.Group(),y,[-.275*s,.275*s,-.2*s,.225*s,-.275*s,.275*s]);g.scale.setScalar(s)
-  box(g,0,0,0,.5,.4,.5,'#7d5a36')
-  box(g,0,.0,.26,.42,.06,.025,'#5c4026')
-  box(g,0,.0,-.26,.42,.06,.025,'#5c4026')
-  box(g,-.26,0,0,.025,.06,.42,'#5c4026')
-  box(g,.26,0,0,.025,.06,.42,'#5c4026')
-  box(g,0,.21,0,.42,.03,.42,'#9c7442')
- }
- const barrel=(x,z,y=0)=>{
-  const g=at(x,z,new T.Group(),y,[-.158,.158,-.24,.22,-.158,.158])
-  tube(g,0,-.02,0,.44,.15,'#9c4b35',.13,true)
-  tube(g,0,.16,0,.035,.158,'#c9a15a',.158,true)
-  tube(g,0,-.14,0,.035,.158,'#c9a15a',.158,true)
-  tube(g,0,.205,0,.03,.14,'#6d3323',.14,true)
- }
- const board=(x,z,seg,hi,lo,y=0)=>{
-  const g=at(x,z,new T.Group(),y,[-.43,.43,.3,1.48,-.05,.078])
-  tube(g,0,.55,0,.5,.05,'#3a4756',.05,true)
-  const d1=mesh(g,new T.CylinderGeometry(.43,.43,.06,seg),'#273640',0,1.05,0,true);d1.rotation.x=PI/2
-  const d2=mesh(g,new T.CylinderGeometry(.36,.36,.045,seg),hi,0,1.05,.04,true);d2.rotation.x=PI/2
-  const d3=mesh(g,new T.CylinderGeometry(.24,.24,.025,seg),lo,0,1.05,.065,true);d3.rotation.x=PI/2
- }
- const tracks=layout.rails.filter(r=>r.type==='track')
- const seven=tracks.some(r=>Math.abs(r.x+3.6)<.01&&Math.abs(r.z-.15)<.01)
- const kinds=seven
-  ?['sign','wheel','roundR','crate','barrel','triY','signT']
-  :['sign','wheel','roundY','crate','triR']
- for(let i=0;i<tracks.length;i++){
-  const r=tracks[i],x=(r.x+r.X)/2,z=(r.z+r.Z)/2,kind=kinds[i%kinds.length]
-  phi=Math.atan2(r.Z-r.z,r.X-r.x)
-  if(kind==='sign')sign(x,z,seven?'#e0a339':'#e0a339',0,-1.05)
-  else if(kind==='signT')sign(x,z,'#4f9a8b',0,-1.05)
-  else if(kind==='wheel')wheel(x,z,0,-1.15)
-  else if(kind==='roundR')board(x,z,32,'#d9483a','#f4efe0',-1.55)
-  else if(kind==='roundY')board(x,z,32,'#e0a339','#fff5dc',-1.55)
-  else if(kind==='triY')board(x,z,3,'#e0a339','#fff5dc',-1.55)
-  else if(kind==='triR')board(x,z,3,'#d9483a','#f4efe0',-1.55)
-  else if(kind==='crate'){
-   crate(x,z,.72,0,-1.1)
-  }else if(kind==='barrel'){
-   barrel(x,z,-1.06)
-  }
- }
+ const arrangements=[[[1,1.15,0],[-1,6.35,1],[1,10.2,2]],[[-1,.35,1],[1,4.24,2],[-1,9.05,0]],[[1,3.85,1],[-1,6.23,2],[1,10.34,0]]]
+ for(const row of arrangements[layout.n-6])siding(...row)
 }
 function hardware(layout,group){
  group.clear()
  if(layout.bars.length)buildSwitchyard(layout,group)
  railwayProps(layout,group)
+ buildTokens(layout,group)
  for(const post of layout.posts){
    const o=new T.Group();group.add(o);o.position.set(post.x,0,-post.z)
     if(post.switch){
@@ -422,6 +402,10 @@ function hardware(layout,group){
      tube(o,0,.024,0,.23,.12,'#d19739',.12,true)
      post.switchCap=tube(o,0,.068,0,.14,.105,post.mode==='latch'?'#37b77b':'#ffbd42',.105,true)
      box(o,0,.13,0,.12,.035,.12,'#fff0c1',true)
+     if(post.guard){
+       post.switchCap.scale.set(2.35,.18,2.35)
+       buildRelayGuard(o,post)
+     }
      post.buttonMesh=o;continue
    }
     if(post.signal){
@@ -475,7 +459,7 @@ function hardware(layout,group){
    }
    if(layout.railway)railwayObstacle(o,post);else pasturePost(o,post)
  }
- if(layout.pivot)refreshSignals(layout)
+ refreshSignals(layout)
   if(layout.lift){
     const pad=layout.lift,g=new T.Group()
     group.add(g);g.position.set(pad.x,-.12,-pad.z)
@@ -490,12 +474,20 @@ function hardware(layout,group){
 const hitColor=new T.MeshBasicMaterial({color:'#ff3218'}),engaged=new T.MeshBasicMaterial({color:'#19d299'})
 function updateHardware(dt){
  const t=mode==='dock'?travel:0
- machinery.visible=!focus&&mode!=='done'
+ updateTokens(map)
+ animateAirfield(map)
+ machinery.visible=!focus&&(mode!=='done'||cloudWorld())
  machinery.position.y=-10*easeRange(t,0,.63)
+ if(t>0&&map.balers)for(const b of map.balers)for(const shot of b.shots){
+   if(shot.visible)shot.position.y-=machinery.position.y
+ }
  upcoming.visible=nextDeck.visible
  upcoming.position.set(0,-10*(1-easeRange(t,.25,.95)),-stride)
  for(const post of map.posts){
-   if(post.switch)continue
+   if(post.switch){
+     if(post.guard)animateRelay(post,dt)
+     continue
+   }
    if(post.signal&&post.stop){
      post.gateAngle+=(post.gateTarget-post.gateAngle)*min(1,dt*7)
      post.stop.rotation.z=post.gateAngle
@@ -505,7 +497,7 @@ function updateHardware(dt){
    post.cap.scale.y=post.hot?.18:.05
  }
  for(const post of map.posts)if(post.switch){
-   if(post.switchCap)post.switchCap.material=post.pressed?engaged:post.mode==='latch'?latchReady:ready
+   if(post.switchCap)post.switchCap.material=post.guard&&!post.guard.key.taken?bad:post.pressed?engaged:post.mode==='latch'?latchReady:ready
    if(post.switchCap)post.switchCap.position.y=post.pressed?.018:.068
  }
   const pad=map.lift
@@ -525,14 +517,25 @@ function updateHardware(dt){
   pad.button.position.y=pad.active?.004:.025
 }
 function build(){
+ rails.position.y=machinery.position.y=0
+ stairway.position.y=threshold
+ stride=map.finish+3.3
+ gate.scale.setScalar(cloudWorld()?summit.scale:1)
+ gate.position.set(0,cloudWorld()?summit.height-threshold*summit.scale:0,-map.finish-(cloudWorld()?summit.run:3.9))
+ stairs.visible=!cloudWorld()
+ stairway.visible=radiance.visible=cloudWorld()
+ summit.submerged=false
+ summit.at=summit.request=summit.reveal=0
  rails.clear();nextDeck.clear()
  map.rails.forEach((r,i)=>beam(r,i))
  hardware(map,machinery)
+ buildBalers(map,machinery)
+ buildAirfield(map,machinery)
  upcoming.clear()
  if(!endOfScene()){
-   const next=course(stage+1)
-   hardware(next,upcoming)
-   next.rails.forEach((r,i)=>{if(r.type!=='start'&&!r.lift)beam(r,i,nextDeck,stage+1)})
+  const next=course(stage+1)
+  hardware(next,upcoming)
+  next.rails.forEach((r,i)=>{if(r.type!=='start'&&!r.lift)beam(r,i,nextDeck,stage+1)})
  }
  // Stable precedence at joined edges even when the camera crosses the joint.
  for(const group of [rails,nextDeck]){
@@ -549,6 +552,63 @@ const threshold=1.16,run=2.12
 gate.position.set(0,0,-D-3.9)
 door.position.y=threshold
 door.scale.y=.88
+const summit={height:19.2,run:48,scale:3.24,at:0,request:0}
+const stairway=new T.Group();gate.add(stairway)
+stairway.scale.setScalar(1/summit.scale)
+stairway.position.y=threshold
+const stepsCount=120,arrivalLight={value:0},closeness={value:0}
+for(const top of [false,true]){
+ const material=new T.ShaderMaterial({
+   transparent:true,uniforms:{elapsed:arrivalLight,nearGate:closeness,span:{value:summit.run}},
+   vertexShader:`uniform float elapsed,span;varying float show;varying vec3 tint;
+   void main(){
+     float along=1.-instanceMatrix[3].z/span;
+     show=smoothstep(0.,.85,elapsed-1.85*along);
+     vec4 pos=instanceMatrix*vec4(position,1.);
+     pos.y-=.52*(1.-show);
+     tint=instanceColor;
+     gl_Position=projectionMatrix*modelViewMatrix*pos;
+   }`,
+   fragmentShader:`uniform float nearGate;varying float show;varying vec3 tint;
+   void main(){
+     if(show<.002)discard;
+     vec3 lit=mix(tint,vec3(1.,.982,.956),.34*nearGate+.34*(1.-show));
+     gl_FragColor=vec4(lit,show);
+   }`
+ })
+ const row=new T.InstancedMesh(cube,material,stepsCount)
+ for(let j=0;j<stepsCount;j++){
+   const t=(j+1)/stepsCount,dy=summit.height/stepsCount,dz=summit.run/stepsCount
+   const m=new T.Matrix4().makeScale(top?5.42:5.36,top?.036:dy,dz)
+   m.setPosition(0,summit.height*(t-1)-(top?.018:dy/2+.036),summit.run*(1-t)+dz/2)
+   row.setMatrixAt(j,m)
+   row.setColorAt(j,new T.Color(top?'#f4f6ff':'#aebedc').lerp(new T.Color('#fffef7'),t*t*(top?1:.82)))
+ }
+ stairway.add(row)
+}
+const radiance=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.NormalBlending,
+ uniforms:{power:{value:0},unveil:{value:0}},
+ vertexShader:`varying vec2 uvRay;void main(){
+   uvRay=position.xy*2.;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec2 uvRay;uniform float power,unveil;
+ void main(){
+   vec2 q=uvRay*vec2(.97,1.05)/(1.+.72*power);
+   float r2=dot(q,q);
+   float core=exp(-28.*r2);
+   float veil=exp(-6.3*r2);
+   float glow=1.-exp(-(.56+2.35*power)*(1.5*core+.94*veil));
+   vec3 tint=mix(vec3(1.,.87,.985),vec3(1.,.992,.91),exp(-11.*r2));
+   tint=mix(tint,vec3(1.),core*.85);
+   gl_FragColor=vec4(tint,unveil*glow*(1.-smoothstep(.54,1.,dot(uvRay,uvRay))));
+ }`
+}))
+radiance.position.set(0,threshold+1.3,-.18)
+radiance.scale.setScalar(35)
+radiance.renderOrder=-5
+gate.add(radiance)
 const porcelain='#fffdf3',ink='#040510'
 // Open jambs leave a real path for the camera through the threshold.
 for(const side of [-1,1])box(door,side*.9975,1.44,0,.085,2.88,.17,porcelain,true)
@@ -556,14 +616,24 @@ box(door,0,2.92,0,2.08,.08,.17,porcelain,true)
 const mirrorTarget=new T.WebGLRenderTarget(512,384)
 const mirrorCam=new T.PerspectiveCamera()
 const abyss=new T.Mesh(new T.PlaneGeometry(1.92,2.89),new T.ShaderMaterial({
- uniforms:{reflection:{value:mirrorTarget.texture},dark:{value:1},fade:{value:1}},
- vertexShader:`varying vec4 clipPos;
- void main(){clipPos=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clipPos;}`,
-  fragmentShader:`varying vec4 clipPos;uniform sampler2D reflection;uniform float dark;uniform float fade;
+ uniforms:{nearGate:closeness,clearMirror:{value:false},reflection:{value:mirrorTarget.texture},dark:{value:1},fade:{value:1}},
+ vertexShader:`varying vec4 clipPos;varying vec2 localUV;
+ void main(){localUV=uv;clipPos=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clipPos;}`,
+  fragmentShader:`varying vec4 clipPos;varying vec2 localUV;uniform float nearGate;uniform bool clearMirror;uniform sampler2D reflection;uniform float dark;uniform float fade;
   void main(){
     vec2 uv=.5+vec2(-.5,.5)*clipPos.xy/clipPos.w;
     vec3 reflected=texture2D(reflection,uv).rgb;
-    gl_FragColor=vec4((vec3(.003,.005,.009)+reflected*vec3(.109,.12,.142))*dark,fade);
+    if(clearMirror){
+      vec2 edge=min(localUV,1.-localUV)*vec2(1.,1.35);
+      float haze=exp(-min(edge.x,edge.y)*9.);
+      gl_FragColor=vec4(mix(reflected,vec3(1.,.97,.91),haze*(.28+.64*nearGate)),fade);
+      return;
+    }
+    vec2 portalUV=gl_FrontFacing?localUV:vec2(1.-localUV.x,localUV.y);
+    vec3 viewColor=texture2D(reflection,portalUV).rgb;
+    vec2 border=min(localUV,1.-localUV);
+    float rim=smoothstep(0.,.095,min(border.x,border.y));
+    gl_FragColor=vec4(viewColor*(.74+.26*rim)*dark,fade);
   }`
 }))
 const figure=document.createElement('canvas')
@@ -572,31 +642,93 @@ const figureInk=figure.getContext('2d'),figureMap=new T.CanvasTexture(figure)
 const doubleImage=new T.Sprite(new T.SpriteMaterial({map:figureMap,depthWrite:false}))
 doubleImage.visible=false;doubleImage.scale.setScalar(64*.044)
 doubleImage.center.set(.5,.375);scene.add(doubleImage)
+const sinkBounds=new T.Box3(),sinkFrustum=new T.Frustum(),sinkProjection=new T.Matrix4()
+function outsideSinkView(cam){
+ sinkFrustum.setFromProjectionMatrix(sinkProjection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ return !sinkFrustum.intersectsBox(sinkBounds)
+}
+// Render only the destination environment. All playable objects live in scene.
+const previewCam=new T.PerspectiveCamera()
+const portalOffset=new V(),portalSize=new V()
+function drawDestination(){
+ // Use the destination spawn as the centre of a virtual window above the terrain.
+ // Move the eye in that window's frame so side views retain depth and parallax.
+ abyss.updateWorldMatrix(true,false)
+ const offset=portalOffset.setFromMatrixPosition(abyss.matrixWorld)
+ offset.subVectors(camera.position,offset)
+ const size=portalSize.setFromMatrixScale(abyss.matrixWorld)
+ const farm=stage===2,spawn=home(),side=offset.z<0?-1:1
+ const cam=previewCam
+ const span=farm?7:14,hw=.96*size.x*span,hh=1.445*size.y*span
+ const x=side*(farm?4.8*Math.tanh(offset.x/5):offset.x*2),y=offset.y*(farm?1:2)
+ const distance=farm?15+9*Math.tanh(abs(offset.z)/14):28+abs(offset.z)*1.6
+ // Clip scenery between the viewer and the portal entrance.
+ cam.near=stage===5?distance*.55:.1
+ cam.far=550
+ cam.rotation.set(0,(side===1?0:PI),0,'YXZ')
+ const k=cam.near/distance
+ cam.projectionMatrix.makePerspective((-hw-x)*k,(hw-x)*k,(hh-y)*k,(-hh-y)*k,cam.near,cam.far)
+ cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+ cam.position.set(x,y,distance).applyQuaternion(cam.quaternion)
+ cam.position.x+=spawn.x
+ cam.position.z+=lakeOffset-spawn.z
+ cam.updateMatrixWorld()
+ const saved=renderer.getRenderTarget()
+ mirrorTarget.setSize(480,640)
+ renderer.setRenderTarget(mirrorTarget)
+ try{
+   renderer.clear()
+   if(railway()){
+     drawClouds(cam)
+     return
+   }
+   const world=farm?field:station,sky=farm?fieldSky:railSky
+   if(farm)updateField();else updateStation(true)
+   sky.position.copy(cam.position);sky.position.z-=world.position.z
+   // Match the normal ground-level visibility at this higher vantage point.
+   const density=world.fog.density
+   fieldDepth.value=20/distance
+   world.fog.density=density*fieldDepth.value
+   try{renderer.render(world,cam)}finally{world.fog.density=density;fieldDepth.value=1}
+ }finally{renderer.setRenderTarget(saved)}
+}
 function reflectDoor(viewYaw){
- if(!gate.visible||focus||camera.position.z<=gate.position.z+.06)return
- const plane=gate.position.z
+ const axis='z',plane=gate.position[axis]
+ if(!gate.visible||focus)return
+ if(!cloudWorld())return drawDestination()
+ if(camera.position[axis]<=plane+.06)return
+ mirrorTarget.setSize(min(1440,W),min(960,B))
  mirrorCam.copy(camera);mirrorCam.layers.set(0)
- mirrorCam.position.z=2*plane-camera.position.z
+ mirrorCam.position[axis]=2*plane-camera.position[axis]
  const forward=camera.getWorldDirection(new V())
- forward.z*=-1
- mirrorCam.up.z*=-1
+ forward[axis]*=-1
+ mirrorCam.up[axis]*=-1
  mirrorCam.lookAt(forward.add(mirrorCam.position))
  mirrorCam.updateMatrixWorld()
+ // Once the camera stops, wait until both views have cleared the whole set.
+ if(cloudWorld()&&mode==='done'&&timer>=4.65&&!summit.submerged){
+   sinkBounds.makeEmpty()
+   for(const part of [rails,machinery,rod,stairway]){
+     part.updateWorldMatrix(true,false)
+     sinkBounds.expandByObject(part)
+   }
+   summit.submerged=outsideSinkView(camera)&&outsideSinkView(mirrorCam)
+ }
  const [x,z]=point(p,p.c)
  doubleImage.position.set(x,.18+drop,-z)
- doubleImage.visible=-z>plane&&mode!=='fall'
+ doubleImage.visible=doubleImage.position[axis]>plane&&mode!=='fall'
  if(doubleImage.visible){
    figureInk.clearRect(0,0,384,384)
    drawPilot(192,240,6,PI-viewYaw-motion.heading+facing,riderAction(),figureInk,PI-viewYaw)
    figureMap.needsUpdate=true
  }
  const saved=renderer.getRenderTarget()
- door.visible=eye.visible=false
+ door.visible=eye.visible=radiance.visible=false
  renderer.setRenderTarget(mirrorTarget)
  try{paintWorld(mirrorCam)}
  finally{
    renderer.setRenderTarget(saved)
-   door.visible=eye.visible=true
+   door.visible=eye.visible=true;radiance.visible=cloudWorld()
    doubleImage.visible=false
  }
 }
@@ -628,33 +760,67 @@ for(let j=-3;j<=3;j++){
 const gateFade=[]
 for(const root of [door,eye])root.traverse(o=>{
   if(!o.isMesh)return
-  o.material=o.material.clone()
+  if(o!==abyss)o.material=o.material.clone()
   o.material.transparent=true
   o.material.needsUpdate=true
   gateFade.push(o.material)
 })
-function gateTick(){
+// Keep the three pupil layers circular and clip them to the closing eye.
+const lidOpening={value:new T.Vector3()}
+for(const disc of pupil.children){
+ const layer=new T.Vector3(disc.position.x,disc.position.y,disc.scale.x)
+ disc.material.onBeforeCompile=shader=>{
+  shader.uniforms.lidOpening=lidOpening
+  shader.uniforms.eyeLayer={value:layer}
+  shader.vertexShader='varying vec2 eyeUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\neyeUV=position.xy;')
+  shader.fragmentShader='varying vec2 eyeUV; uniform vec3 lidOpening, eyeLayer;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+   #include <clipping_planes_fragment>
+   if(lidOpening.z>0.0){
+    vec2 q=(lidOpening.xy+eyeLayer.xy+eyeUV*eyeLayer.z)/vec2(0.68,0.265*lidOpening.z);
+    if(dot(q,q)>1.0)discard;
+   }`)
+ }
+}
+function gateTick(dt=0){
   wakeMat.uniforms.phase.value=now*1.4
   nextDeck.visible=!endOfScene()&&mode==='dock'&&!focus
-  gate.visible=endOfScene()&&!focus
+  const finale=stage===levelCount-1
+  gate.visible=endOfScene()&&!focus&&(!finale||objectivesMet(map))
   if(!gate.visible)return
-  const solid=(exiting()&&timer>2.3)||camera.position.z>gate.position.z
-  const opacity=solid?1:.32
+  abyss.material.side=finale?T.FrontSide:T.DoubleSide
+  abyss.material.uniforms.clearMirror.value=finale
+  const iris=pupil.children[0],white=eye.children[2]
+  iris.material.color.set(finale?'#ff6952':'#edb555')
+  white.material.color.set(porcelain)
+  if(finale)summit.reveal=min(3.65,summit.reveal+dt)
+  arrivalLight.value=summit.reveal
+  closeness.value=finale?.14*easeRange(p.z,34,map.finish)+.86*summit.at:0
+  radiance.material.uniforms.power.value=closeness.value
+  radiance.material.uniforms.unveil.value=easeRange(summit.reveal,1.42,3.2)
+  const blink=finale?1-easeRange(summit.at,0,1):1
+  const aperture=max(.068,blink)
+  pupil.visible=white.visible=blink>.068
+  pupil.scale.y=1/aperture
+  eye.scale.set(finale?.97:1,(finale?.97:1)*aperture,1)
+  const solid=finale||(exiting()&&timer>2.3)||camera.position.z>gate.position.z
+  const opacity=finale?easeRange(summit.reveal,1.96,3.55):solid?1:.32
   for(const m of gateFade){
-    m.opacity=opacity;m.depthWrite=opacity>.999
+    m.opacity=opacity;m.depthWrite=m.opacity>.999
     if(m.uniforms?.fade)m.uniforms.fade.value=opacity
   }
-  const open=clamp((travel-.08)/.56,0,1)
+  const open=finale?0:clamp((travel-.08)/.56,0,1)
  door.scale.x=1+2.25*open*open*(3-2*open)
  const [px,pz]=point(p,p.c)
- const distance=-pz-gate.position.z-eye.position.z
- const dy=eye.position.y+gate.position.y-(.88+drop)
+ const distance=-pz-gate.position.z-eye.position.z*gate.scale.z
+ const dy=eye.position.y*gate.scale.y+gate.position.y-(.88+drop)
  const length=hypot(px,dy,distance)||1
  pupil.position.x=.39*px/length
- pupil.position.y=-.094*dy/length
- eye.rotation.x=-Math.atan2(dy,max(.18,hypot(px,distance)))*.52
- eye.rotation.y=.44*Math.atan2(px,max(.15,distance))
- const behind=exiting()&&timer>2.3?max(0,1.1-(camera.position.z-gate.position.z)):0
+ pupil.position.y=-.094*dy/length/aperture
+ lidOpening.value.set(pupil.position.x,pupil.position.y*aperture,finale?aperture:0)
+ eye.rotation.x=finale?0:-Math.atan2(dy,max(.18,hypot(px,distance)))*.52
+ eye.rotation.y=finale?0:.44*Math.atan2(px,max(.15,distance))
+ const behind=!finale&&exiting()&&timer>2.3?max(0,1.1-(camera.position.z-gate.position.z)):0
  abyss.position.z=-behind
  abyss.scale.setScalar(1+behind*1.6)
  abyss.material.uniforms.dark.value=exiting()?1-easeRange(timer,1.85,3.55):1

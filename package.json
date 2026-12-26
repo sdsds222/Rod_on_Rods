@@ -6,6 +6,7 @@
   "author": "sdsds222 (https://github.com/sdsds222/)",
   "scripts": {
     "build": "node Tools/pack.cjs",
+    "test:finale": "node Tools/pack.cjs && node Tests/finale.cjs",
     "test": "node Tests/rules.cjs"
   }
 }

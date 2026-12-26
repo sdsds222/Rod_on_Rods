@@ -13,7 +13,8 @@ const railSky=new T.Mesh(new T.SphereGeometry(370,32,16),new T.ShaderMaterial({
  }`
 }))
 railSky.renderOrder=-1000
-function batchYard(root){
+const stationTracks=new T.Group()
+function batchYard(root,parent=station){
  root.updateMatrixWorld(true)
  const sets=new Map()
  root.traverse(m=>{
@@ -25,7 +26,7 @@ function batchYard(root){
  for(const list of sets.values()){
    const batch=new T.InstancedMesh(list[0].geometry,list[0].material,list.length)
    list.forEach((o,i)=>batch.setMatrixAt(i,o.matrixWorld))
-   batch.frustumCulled=false;station.add(batch)
+   batch.frustumCulled=false;parent.add(batch)
  }
 }
 function makeStation(){
@@ -33,7 +34,7 @@ function makeStation(){
  station.fog=new T.FogExp2(0xd77b60,.022)
  station.add(railSky,new T.HemisphereLight(0xffddd0,0xff6932,1.04))
  const light=new T.DirectionalLight(0xffb46c,1.25);light.position.set(-18,9,-16);station.add(light)
- const city=new T.Group()
+ const city=new T.Group(),trackBed=new T.Group()
  const block=(...args)=>box(city,...args)
  const channel=new T.Mesh(new T.PlaneGeometry(400,400),new T.ShaderMaterial({
  uniforms:{clock},vertexShader:'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -70,8 +71,8 @@ function makeStation(){
    block(k*16,-6.6,-15,18,4,130,concrete)
    block(k*7.1,-4.5,-15,.28,.42,130,dark)
    for(const x of [9,12.6,16]){
-     for(const s of [-1,1])block(k*x+s*.68,-4.29,-15,.11,.17,130,steel)
-     for(let z=-76;z<48;z+=.89)block(k*x,-4.44,z,2.16,.14,.24,dark)
+     for(const s of [-1,1])box(trackBed,k*x+s*.68,-4.29,-15,.11,.17,130,steel)
+     for(let z=-76;z<48;z+=.89)box(trackBed,k*x,-4.44,z,2.16,.14,.24,dark)
    }
    for(let z=-66;z<42;z+=9){
      const x=k*7.35
@@ -86,7 +87,7 @@ function makeStation(){
      block(k*16,-3.2,z,2.6,2.1,8,z%2?red:'#266978')
      for(let j=0;j<13;j++)block(k*14.67,-3.2,z+j*.59-3.55,.09,2,.11,steel)
    }
-   const train=new T.Group();station.add(train);trains.push(train)
+   const train=new T.Group();stationTracks.add(train);trains.push(train)
    train.position.x=k*9;train.rotation.y=k>0?PI:0
    for(let j=0;j<6;j++){
      const z=-j*6.4
@@ -100,8 +101,11 @@ function makeStation(){
    for(const s of [-1,1])box(train,.76*s,-3.35,3.07,.26,.23,.07,'#fff5bb',true)
  }
  batchYard(city)
+ batchYard(trackBed,stationTracks)
+ station.add(stationTracks)
 }
-function updateStation(){
+function updateStation(preview=false){
+ stationTracks.visible=!preview
  if(!station.children.length)makeStation()
  station.position.z=lakeOffset
  trains.forEach((train,i)=>train.position.z=-16+(i?1:-1)*(60-(now*6+i*47)%120))
@@ -143,30 +147,31 @@ function buildSwitchyard(layout,parent){
     parent.add(o)
     const [x,z]=point(q,0)
     if(b.control==='rotate'||b.control==='translate'){
-      b.column=b.control==='rotate'
+      if(layout.n<9)b.column=b.control==='rotate'
         ?tube(parent,x,-4.5,-z,9.0,.14,'#36434b',.14,true)
         :tube(parent,x,-.52,-z,1.04,.14,'#111820',.14,true)
       b.collar=tube(parent,x,-.10,-z,.16,.39,'#293853',undefined,true)
-      if(b.control==='rotate')b.turntable=rotateIndicator(parent,x,z)
-      else b.collarCap=tube(parent,x,-.015,-z,.055,.31,'#ffb73e',undefined,true)
+      if(b.control==='rotate')b.turntable=rotateIndicator(parent,x,z,layout.n>=9)
+      else b.collarCap=tube(parent,x,-.015,-z,.055,.31,layout.n>=9?'#97e1ff':'#ffb73e',undefined,true)
     }
     if(b.control==='translate'){
       const axis=b.slideAxis,span=b.slideMax-b.slideMin
       const cx=b.home.x+axis.x*(b.slideMin+span/2),cz=b.home.z+axis.z*(b.slideMin+span/2)
-       const guide=box(parent,cx,-.18,-cz,span+.35,.075,.2,'#59656a')
+       const guide=box(parent,cx,-.18,-cz,span+.35,.075,.2,layout.n>=9?'#7398bc':'#59656a')
        guide.rotation.y=Math.atan2(axis.z,axis.x)
-       for(const t of [0,1]){
+       if(layout.n<9)for(const t of [0,1]){
          const px=b.home.x+axis.x*(b.slideMin+span*t),pz=b.home.z+axis.z*(b.slideMin+span*t)
          tube(parent,px,-4.55,-pz,8.8,.085,'#36434b',.085,true)
        }
        for(const end of [b.slideMin,b.slideMax]){
         const ex=b.home.x+axis.x*end,ez=b.home.z+axis.z*end
-        box(parent,ex,-.11,-ez,.18,.19,.48,'#a96b39')
+        box(parent,ex,-.11,-ez,.18,.19,.48,layout.n>=9?'#dceeff':'#a96b39')
       }
     }
-    if(b.control==='rotate')crossingArm(o)
+    if(layout.n>=9)chromePipe(o,0,0,2*H,.137)
+    else if(b.control==='rotate')crossingArm(o)
    else{
-    const barMetal=b.control==='translate'?'#cf9142':'#169eff'
+    const barMetal=layout.n>=9?'#367abe':b.control==='translate'?'#cf9142':'#169eff'
     for(const k of [-1,1]){
      tube(o,k*2.54,0,0,.47,.125,'#eff9ff')
      tube(o,k*2.52,0,0,.16,.132,'#1455b2')
@@ -187,35 +192,82 @@ function buildSwitchyard(layout,parent){
    for(const mark of b.marks){mark.material.depthTest=false;mark.renderOrder=2016}
    showBar(b,q,initial)
  }
- const tram=layout.shuttle
- if(!tram)return
- const o=tram.mesh=new T.Group();parent.add(o);o.position.z=-tram.z
- for(const k of [-1,1]){
-   box(parent,k*.68,-1.13,-5.89,.17,.23,5.67,'#33404a')
-   box(parent,k*.68,-1,-5.89,.112,.04,5.67,'#ffb94e',true)
-   box(o,0,-.52,k*.8,2.34,.22,.22,'#35475a')
-   box(o,0,-.37,k*.8,1.86,.085,.165,'#ffae23')
-   for(const j of [-1,1])tube(o,j*.68,-.773,k*.8,.24,.225,'#263245')
-   for(let j=0;j<5;j++)box(o,-.74+j*.37,-.314,k*.8,.14,.04,.176,'#212b3e').rotation.y=.45
- }
- for(const k of [-1,1])box(o,0,-.62,0,.135,.1,2.4,'#8295a1').rotation.y=k*.81
 }
 const signalBlue=new T.MeshBasicMaterial({color:'#64f5ff'})
 // Logical dependency order does not change world height or picking.
 function barHeight(){return railY}
-function rotateIndicator(parent,x,z){
+function rotateIndicator(parent,x,z,sky){
  const g=new T.Group();parent.add(g);g.position.set(x,0,-z)
  mesh(g,new T.CylinderGeometry(.54,.61,.12,24),'#344451',0,-.08,0,true)
- mesh(g,new T.CylinderGeometry(.43,.43,.035,24),'#a26b2a',0,-.012,0,true)
- const ring=mesh(g,new T.TorusGeometry(.34,.035,8,28),'#f4bd58',0,.012,0,true)
+ mesh(g,new T.CylinderGeometry(.43,.43,.035,24),sky?'#316ea7':'#a26b2a',0,-.012,0,true)
+ const ring=mesh(g,new T.TorusGeometry(.34,.035,8,28),sky?'#d7f6ff':'#f4bd58',0,.012,0,true)
  ring.rotation.x=PI/2
  return g
+}
+// Brass railway key with a pierced bow, stepped bit and a red enamel collar.
+const relayKeyGeometry=(()=>{
+ const shape=new T.Shape()
+ const join=Math.asin(.077/.34)
+ shape.absarc(-.39,0,.34,join,2*PI-join,false)
+ for(const [x,y] of [[.33,-.077],[.33,-.283],[.44,-.283],[.44,-.176],[.54,-.176],[.54,-.32],[.68,-.32],[.68,-.077],[.75,-.077],[.75,.077]])shape.lineTo(x,y)
+ shape.closePath()
+ const hole=new T.Path()
+ hole.absarc(-.39,0,.214,0,2*PI,true);shape.holes.push(hole)
+ const geo=new T.ExtrudeGeometry(shape,{depth:.112,bevelThickness:.023,bevelSize:.019,bevelSegments:2,curveSegments:18})
+ geo.translate(0,0,-.056)
+ return geo
+})()
+const brassKey=new T.MeshPhongMaterial({color:'#ffbe34',emissive:'#753400',specular:'#fff4a1',shininess:26})
+function buildRelayKey(o){
+ o.add(new T.Mesh(relayKeyGeometry,brassKey))
+ for(const x of [.002,.184])tube(o,x,0,0,.05,.139,'#ffe298')
+ tube(o,.093,0,0,.14,.126,'#bc2526')
+ for(const k of [-1,1]){
+   box(o,.452,.042,k*.084,.51,.027,.014,'#fff5b3',true)
+   box(o,-.39,.294,k*.085,.205,.046,.016,'#fff2a3',true)
+ }
+}
+function buildRelayGuard(o,post){
+ const g=post.guard,metal='#202f42',cream='#fff9df'
+ // Local X points toward the camera, from the far hinge to the catch.
+ const base=new T.Group()
+ o.add(base);base.position.set(g.x-post.x,0,-g.half);base.rotation.y=-PI/2
+ tube(base,0,-4.04,0,9.04,.095,metal,.095,true)
+ box(base,0,.27,0,.42,.96,.4,metal)
+ box(base,0,.67,0,.47,.1,.46,'#e9a633')
+ box(base,0,.98,.17,.49,.56,.44,'#14202b')
+ box(base,0,1.28,.17,.57,.07,.52,metal)
+ g.lamp=tube(base,.24,1,.17,.062,.184,'#ff2718')
+ tube(base,2*g.half,-4.47,0,8.98,.071,metal,.071,true)
+ box(base,2*g.half,-.02,0,.28,.16,.33,'#e1a337')
+ const arm=g.arm=new T.Group();base.add(arm);arm.position.y=.21
+ const L=g.half*2
+ box(arm,L/2,0,0,L,.25,.159,metal)
+ for(let i=0;i<9;i++){
+   box(arm,L*(i+.5)/9,.01,0,L/9*.998,.218,.186,i%2?cream:'#d71f2e',true)
+ }
+ box(arm,-.31,0,0,.51,.34,.3,'#435466')
+ // Brass padlock matches the collectible on the opposite siding.
+ const lock=g.lock=new T.Group();arm.add(lock);lock.position.set(g.half,.36,.01)
+ lock.rotation.set(-.67,PI/2,0,'YXZ');lock.scale.setScalar(1.19)
+ const shackle=mesh(lock,tokenRing,'#253746',0,.15,0);shackle.scale.set(.53,.65,.8)
+ box(lock,0,0,0,.53,.409,.22,'#ffc144',true)
+ const slot=tube(lock,0,.042,.119,.035,.078,metal,.078,true);slot.rotation.x=PI/2
+ box(lock,0,-.056,.12,.067,.15,.034,metal)
+ g.angle=0
+}
+function animateRelay(post,dt){
+ const g=post.guard,unlocked=g.key.taken
+ g.angle=min(1,g.angle+(unlocked?dt*2.3:0))
+ g.arm.rotation.z=easeRange(g.angle,0,1)*PI*.49
+ g.lock.visible=!unlocked
+ g.lamp.material=unlocked?good:bad
 }
 function refreshSignals(layout){
  // The player's rod holds each corresponding switch while its rider crosses.
  layout.posts.forEach((post)=>{
    if(post.switch){
-     if(post.switchCap){post.switchCap.material=post.pressed?good:post.mode==='latch'?latchReady:ready;post.switchCap.position.y=post.pressed?.018:.068}
+     if(post.switchCap){post.switchCap.material=post.guard&&!post.guard.key.taken?bad:post.pressed?good:post.mode==='latch'?latchReady:ready;post.switchCap.position.y=post.pressed?.018:.068}
      return
    }
    if(!post.stop)return
@@ -310,26 +362,17 @@ function animateBarFall(dt){
   }
 }
 function drive(dt){
- const car=map.shuttle
- if(!car||mode!=='play')return
- // Stay aboard while both wheels support the load. Track each loss of contact
- // between rendered frames, including when the player is holding a grip.
- const steps=max(1,Math.ceil(dt*120))
- for(let i=0;i<steps;i++){
-   const aboard=!check(p,{rails:car.deck}).fail
-   const last=car.z
-   slide(map,car.time+dt/steps)
-   if(aboard){
-     const dz=car.z-last
-     p={...p,z:p.z+dz}
-     if(drag&&!drag.bar&&drag.kind!=='orbit'){
-       drag.base={...drag.base,z:drag.base.z+dz};drag.v+=dz
-     }
-   }
-   status=check(p,map)
-   if(status.goal){dockNow();break}
-   if(status.fail){loseSupport();break}
- }
- car.mesh.position.z=-car.z
- for(const r of car.deck)rails.children[map.rails.indexOf(r)].position.z=-r.z
+  const cars=map.shuttles||[]
+  if(!cars.length||mode!=='play')return
+  // Only the bearing moves. A rider who misses the handoff loses support.
+  const steps=max(1,Math.ceil(dt*120))
+  for(let i=0;i<steps;i++){
+    slide(map,cars[0].time+dt/steps)
+    status=check(p,map)
+    if(status.fail&&!debugNoFall){loseSupport();break}
+  }
+  for(const car of cars){
+    const r=car.rail
+    rails.children[map.rails.indexOf(r)].position.set(r.x,0,-r.z)
+  }
 }

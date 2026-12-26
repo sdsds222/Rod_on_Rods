@@ -99,3 +99,70 @@ const gapAngle=Math.atan2(5.9-4.5,-1.0+4.5)
 assert.equal(check(pose(0,6.3,0,0),level8).fail,'Not enough support')
 assert.equal(check(pose(0,6.3,gapAngle,0),level8).fail,'')
 console.log('Railway swivel, translate slider, rider gate and diagonal gap passed')
+
+const {collect,objectivesMet}=require('../physics.js')
+const junction=course(8),exit=pose(0,9,0),buttonPose=pose(3.52,1.24,0)
+const keyPose=pose(-2.6,2.24,0,-1.24)
+{
+ const m=course(8),button=m.posts.find(t=>t.switch),gate=m.posts.find(t=>t.signal)
+ const right=m.bars[0]
+ right.pose.x=4;m.extra=stack(m).extra
+ const blocked=sweep(pose(2.22,1.24,0),buttonPose,m)
+ assert.equal(blocked.blocked,button)
+ assert(blocked.pose.x+2.8<5.4)
+ for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+   const q=pose(button.x-2.75*Math.cos(a),button.z-2.75*Math.sin(a),a)
+   updateSwitches(q,m)
+   assert(!button.pressed&&!button.latched&&!gate.open)
+ }
+ collect(keyPose,m);updateSwitches(keyPose,m)
+ assert(!button.pressed&&!gate.open&&!objectivesMet(m)&&!check(exit,m).goal)
+ assert.equal(collision(pose(0,6.88,0),m),gate)
+ const reached=sweep(blocked.pose,buttonPose,m)
+ assert(!reached.blocked&&!reached.status.fail&&button.pressed&&gate.open)
+ assert(objectivesMet(m)&&check(exit,m).goal)
+}
+collect(pose(-1.04,2.24,0),junction)
+assert(!junction.tokens[0].taken)
+{
+ const i=9
+ const m=course(i),goalPose=pose(0,m.finish,0)
+ assert.equal(m.tokens.length,3)
+ assert(sweep(home(),goalPose,m).status.fail)
+  for(const [x,z,a] of [[-4.74,10,Math.PI/2],[12.38,10,Math.PI/2],[0,17.28,0],[2,26.28,0],[0,32.56,0]]){
+    assert(check(pose(x,z,a),m).fail)
+  }
+  const gapRail=m.shuttles[1].rail
+  assert.ok(Math.abs(gapRail.x+3.48)<1e-6&&Math.abs(gapRail.z-23.03)<1e-6&&Math.abs(gapRail.X+5.10)<1e-6&&Math.abs(gapRail.Z-24.52)<1e-6)
+  assert(m.rails.some(r=>r.x===-2.97&&r.z===26.98&&r.X===-.99&&r.Z===26.49))
+  assert(m.rails.some(r=>r.x===-.99&&r.z===26.49&&r.X===.94&&r.Z===27.24))
+  assert.equal(m.rails.filter(r=>r.type==='tram').length,3)
+ for(const t of m.tokens)for(let a=0;a<2*Math.PI;a+=.04){
+   collect(pose(t.x-2.8*Math.cos(a),t.z-2.8*Math.sin(a),a),m)
+   assert(!t.taken)
+ }
+ for(const t of m.tokens){
+   assert(!check(goalPose,m).goal)
+   t.taken=true
+ }
+ assert(check(goalPose,m).goal)
+ assert(check(pose(.2,m.finish-.54,.34),m).goal)
+ for(const z of [35,40,48,52.6]){const q=check(pose(0,z,0),m);assert(!q.fail&&!q.goal)}
+ assert.deepEqual(m.rails.filter(r=>r.type==='end').map(r=>r.x===r.X&&r.Z-r.z>18),[true,true])
+ const {slide}=require('../physics.js')
+ const entry=pose(-1,16.24,0),exitSide=pose(-1,18.26,0)
+ const diagonal=pose(-1,17.28,-.60)
+ assert(!check(entry,m).fail&&check(exitSide,m).fail)
+ assert(check(pose(-1,17.28,0),m).fail)
+ for(let j=0;j<=960;j++){
+   slide(m,j/120)
+   assert(!check(diagonal,m).fail)
+ }
+  slide(m,4)
+  assert(check(entry,m).fail&&!check(exitSide,m).fail)
+  assert.ok(Math.abs(gapRail.x+4.22)<1e-6&&Math.abs(gapRail.z-22.21)<1e-6&&Math.abs(gapRail.X+5.84)<1e-6&&Math.abs(gapRail.Z-23.70)<1e-6)
+  slide(m,0)
+  assert.ok(Math.abs(gapRail.x+3.48)<1e-6&&Math.abs(gapRail.z-23.03)<1e-6&&Math.abs(gapRail.X+5.10)<1e-6&&Math.abs(gapRail.Z-24.52)<1e-6)
+  assert.throws(()=>course(10),RangeError)
+}
+console.log('Relay order, rider-only key and cloud objectives passed')
